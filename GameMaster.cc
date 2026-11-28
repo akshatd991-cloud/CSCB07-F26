@@ -100,9 +100,27 @@ void GameMaster::nextMove(){
                 if (piece->getSide() != turn%2){ //0 is white, 1 is black
                     return;
                 }
-
+                //Create Temporary Board
+                Board *temp = new Board(gameboard);
                 //TODO, check if the destination is a valid move (using Scan and legalMoves)
-                piece->Scan(gameBoard);// Scan possible moves
+                piece->Scan(temp);// Scan possible moves
+                bool movable = false;
+                Square **legalMoves = piece->getLegalMoves();
+                if (legalMoves != nullptr)
+                {
+                    int i = 0;
+                    while(legalMoves[i] != nullptr)
+                    {
+                        if (end == legalMoves[i])
+                        {
+                               temp[startIndex].setOccupant(nullptr); 
+                               temp[endIndex].setOccupant(piece);
+                        }    
+                        i++
+                    }
+                }
+                
+                
 
                 //TODO, Check whether the move leaves own King in check
 
