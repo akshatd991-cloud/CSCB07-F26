@@ -8,7 +8,7 @@ class Player{
 
     public:
         Player();
-        void scanForCheck();
+        void scanForCheck(int side);
         void deletePiece(Piece& piece);
         bool getIsChecked() const;
 };
