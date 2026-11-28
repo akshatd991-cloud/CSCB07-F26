@@ -5,10 +5,11 @@
 class Player{
     Piece *pieces;
     bool isChecked;
+    int side;
 
     public:
         Player();
-        void scanForCheck(int side);
+        void scanForCheck();
         void deletePiece(Piece& piece);
         bool getIsChecked() const;
 };
