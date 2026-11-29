@@ -3,7 +3,7 @@
 #include "Piece.h"
 
 class Player{
-    Piece *pieces;
+    Piece **pieces;
     bool isChecked;
     
 
