@@ -7,6 +7,7 @@ class ComputerPlayer: public Player{
 
     public:
         ComputerPlayer(int difficulty);
+        char ChooseNextMove(int startX, int startY, Board *tempBoard);
 };
 
 #endif
