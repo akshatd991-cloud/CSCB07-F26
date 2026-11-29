@@ -5,7 +5,7 @@
 class Player{
     Piece *pieces;
     bool isChecked;
-    int side;
+    
 
     public:
         Player();
