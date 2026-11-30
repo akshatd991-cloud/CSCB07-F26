@@ -8,6 +8,7 @@ class Piece{
     int side; //0 white, 1 black
     int pointVal;
     bool isChecked;
+    bool hasMoved;
     char name; //CONVENTION : always put the name is lowercase. Uppercase is handled but the getName function
 
     protected:
@@ -34,6 +35,8 @@ class Piece{
         int getSide() const;
         Square** getLegalMoves() const;
         int getValue() const;
+        bool getHasMoved() const;
+        void setHasMoved(bool moved);
 };
 
 class Bishop : public Piece {
