@@ -16,11 +16,11 @@ Board::Board(): boardArr{new Square*[64]}
 Board::Board(const Board &other): boardArr{new Square*[64]} {
     for (int i = 0; i < 64; ++i){
         boardArr[i] = new Square(*other.boardArr[i]); // copy Square pos
-        Piece* oldPiece = other.boardArr[i]->getOccupant();
-        if (oldPiece != nullptr){
-            Piece* newPiece = oldPiece->clone(boardArr[i]);
-            boardArr[i]->setOccupant(newPiece);
-        }
+        
+    }
+    for (int i = 0; i<64; ++i){
+        Piece *p = other.boardArr[i]->getOccupant();
+        if (p != nullptr) boardArr[i]->setOccupant(p->clone(boardArr[i]));
     }
 }
 
@@ -30,9 +30,27 @@ Board::Board(Board &&other): boardArr{other.boardArr} {
 
 Board &Board::operator=(const Board &other){
     if (&other == this) return *this;
-
-    Board temp{other};
-    std::swap(boardArr, temp.boardArr);
+    
+    Square **newBoard = new Square*[64];
+    for (int i = 0; i<64 ++i)
+    {
+        Piece *piece = other.boardArr[i]->getOccupant();
+        if (piece != nullptr)
+        {
+            newBoard[i]->setOccupant(piece->clone(newBoard[i]));
+        }
+    }
+    if (boardArr != nullptr)
+    {
+        for (int i = 0; i<64 ++i)
+        {
+            delete boardArr[i];
+        }
+        delete boardArr[];
+    }
+    
+    boardArr = newBoard;
+    
 
     return *this;
 }
