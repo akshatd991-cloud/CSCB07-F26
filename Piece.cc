@@ -9,6 +9,10 @@ Piece::~Piece(){
     delete[] legalMoves;
 }
 
+void Piece::Move(){
+    // The actual movement will be handled by GameMaster.
+}
+
 void Piece::setPos(Square* newPos){
     currentPos = newPos;
 }
@@ -45,8 +49,27 @@ Piece* Pawn::clone(Square* newPos) const{
 }
 
 void Pawn::Scan(Board* gameBoard){
-    if (legalMoves) delete[] legalMoves;
-    legalMoves = new Square*[4];
+    delete[] legalMoves;// Delete the old legalMoves array.
+    
+    legalMoves = new Square*[5]{};
+    if (currentPos == nullptr || gameBoard == nullptr) return;
+    
+    Square** board = gameBoard->getBoard();
+
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+
+    int direction;
+
+    if (getSide() == 0){
+        direction = 1; // White moves up
+    } else {
+        direction = -1; // Black moves down
+    }
+
+    int moveCount = 0;
+
+    
     int currCoo = currentPos->getCoordinates();
     int toCheck[4] = {-1}; //holds square that need to be checked before being added to legalMoves (max 4 for a pawn)
     if (getSide() == 0){ //white
