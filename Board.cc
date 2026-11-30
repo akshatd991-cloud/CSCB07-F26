@@ -74,6 +74,10 @@ Square** Board::getBoard(){
     return boardArr;
 }
 
+Square** Board::getBoard() const{
+    return boardArr;
+}
+
 void Board::setupBoard(){ //Setup a classic chess board
     clearBoard();
     
@@ -151,7 +155,7 @@ bool Board::isCheck(){
 }
 
 std::ostream& operator<<(std::ostream& out, const Board& board){
-    Square** arr = const_cast<Board&>(board).getBoard();
+    Square** arr = board.getBoard();
     for (int i = 7; i >= 0; --i){
         out << i + 1 << " ";
         for (int j = 0; j < 8; ++j){//a to h
