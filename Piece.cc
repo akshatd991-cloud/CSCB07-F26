@@ -7,6 +7,14 @@
 Piece::Piece(char name, int value, int side, Square* startPos): 
     side{side}, pointVal{value}, name{name}, currentPos{startPos}, legalMoves{nullptr}, isChecked{false} {}
 
+Piece::~Piece(){
+    delete[] legalMoves;
+}
+
+void Piece::setPos(Square* newPos){
+    currentPos = newPos;
+}
+
 Square *Piece::getPos() const{
     return currentPos;
 }
