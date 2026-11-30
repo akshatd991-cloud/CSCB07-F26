@@ -66,129 +66,102 @@ void Pawn::Scan(Board* gameBoard){
     } else {
         direction = -1; // Black moves down
     }
-
     int moveCount = 0;
-
     
-    int currCoo = currentPos->getCoordinates();
-    int toCheck[4] = {-1}; //holds square that need to be checked before being added to legalMoves (max 4 for a pawn)
-    if (getSide() == 0){ //white
-        if (currentPos->getPosY() == 1){ //check if position is on the 2nd rank (squares 8 to 15)
-            //If second rank, we add 2 on front, NE and NW to legalMoves
-            toCheck[0] = (currCoo == 8) ? -1 : currCoo + 7; //case 8 is A2, so no NE for this
-            toCheck[1] = currCoo + 8; //N
-            toCheck[2] = (currCoo == 15) ?-1 : currCoo + 9; //case 15 is H2, so no NW for this
-            toCheck[3] = currCoo + 16;//NN (twice front)
-        } else {
-            //Else, we check NE, N and NW, same conditions as before, for A and H ranks
-            //We also assume that it can't be on the 8th rank, since it would have been promoted
-            toCheck[0] = (currCoo%8 == 0) ? -1 : currCoo+7;
-            toCheck[1] = currCoo + 8;
-            toCheck[2] = (currCoo%8 == 7) ? -1 : currCoo+9;
-        }
-    } else { //black, everything in reverse
-        if (currentPos->getPosY() == 6){ //check if position is on the 7nd rank (squares 49 to 56)
-            toCheck[0] = (currCoo == 49) ? -1 : currCoo - 7; //case 56 is A7, so no SE for this
-            toCheck[1] = currCoo - 8; //S
-            toCheck[2] = (currCoo == 56) ? -1 : currCoo - 9; //case 15 is H2, so no SW for this
-            toCheck[3] = currCoo - 16;//SS (twice back)
-        } else {
-            //Else, we check SE, S and SW, same conditions as before, for A and H ranks
-            //We also assume that it can't be on the 1st rank, since it would have been promoted
-            toCheck[0] = (currCoo%8 == 0) ? -1 : currCoo-7;
-            toCheck[1] = currCoo - 8;
-            toCheck[2] = (currCoo%8 == 7) ? -1 : currCoo-9;
-        }
-    }
+    // Move forward one square
+    int nextY = y + direction;
+    if (nextY >= 0 && nextY < 8){
+        Square* forward = board[nextY * 8 + x];
+        if (forward->getOccupant() == nullptr){
+            legalMoves[moveCount] = forward;
+            moveCount++;
 
-    const int sideMult = (getSide() == 0) ? 1 : -1; //Here to reverse the numbers if on black side
-
-    Piece* piece;
-    int lastLegalMove = 0;
-    for (int square : toCheck){
-        if (square == -1){
-            //No need to check
-        } else {
-            //TODO, checks presence and potential side of the piece on the destination
-            piece = gameBoard->getBoard()[square]->getOccupant();
-            if (piece != nullptr){
-                if (piece->getSide() == getSide()){
-                    //On the same team, cannot move nor take, not legal move
-                } else {
-                    if (currCoo - square == sideMult*7 || currCoo - square == sideMult*9){ //NE and NW, we can take
-                        legalMoves[lastLegalMove] = piece->getPos();
-                        lastLegalMove++;
-                    }
-                }
+            // Move forward two squares
+            int startingRank;
+            if (getSide() == 0){
+                startingRank = 1;
             } else {
-                if (currCoo - square == sideMult*16) { //twice front, we check if there is a piece N
-                    if (gameBoard->getBoard()[currCoo + sideMult*8]->getOccupant() == nullptr) {
-                        legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                        lastLegalMove++;
-                    }
-                } else if (currCoo - square == sideMult*8){ //N
-                    legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                    lastLegalMove++;
+                startingRank = 6;
+            }
+            if (y == startingRank){
+                int doubleY = y + direction * 2;
+                Square* doubleForward = board[doubleY * 8 + x];
+                if (doubleForward->getOccupant() == nullptr){
+                    legalMoves[moveCount] = doubleForward;
+                    moveCount++;
                 }
             }
-            //For pawn only, move and take are not the same, so check for absence of piece for move and presence for take
+        }
+        //  Capture diagonally left/right
+        for (int dx = -1; dx <= 1; dx += 2){
+            int captureX = x + dx;
+            if (captureX >= 0 && captureX < 8){
+                Square* destination = board[nextY * 8 + captureX];
+                Piece* occupant = destination->getOccupant();
+                if (occupant != nullptr){
+                    if (occupant->getSide() != getSide()){
+                        legalMoves[moveCount] = destination;
+                        moveCount++;
+                    }
+                }
+            }
         }
     }
 }
+    
 
 void Pawn::EnPassant(){
 
 }
 
-
-
-King::King(int side, Square* startPos) : Piece('k', 100, side, startPos) {}
+King::King(int side, Square* startPos): Piece('k', 100, side, startPos) {}
 
 Piece* King::clone(Square* newPos) const{
     return new King(getSide(), newPos);
 }
 
 void King::Scan(Board* gameBoard){
-    if (legalMoves) delete[] legalMoves;
-    legalMoves = new Square*[8];
-    //We need to scan each square around him
-    int currCoo = currentPos->getCoordinates();
-    int toCheck[8] = {-1};
-    toCheck[0] = (currentPos->getPosX() == 0 || currentPos->getPosY() == 7) ? -1 : currCoo + 7;//NW
-    toCheck[1] = (currentPos->getPosY() == 7) ? -1 : currCoo + 8;//N
-    toCheck[2] = (currentPos->getPosX() == 7 || currentPos->getPosY() == 7) ? -1 : currCoo + 9;//NE
 
-    toCheck[3] = (currentPos->getPosX() == 0 || currentPos->getPosY() == 0) ? -1 : currCoo - 9;//SW
-    toCheck[4] = (currentPos->getPosY() == 0) ? -1 : currCoo - 8;//S
-    toCheck[5] = (currentPos->getPosX() == 7 || currentPos->getPosY() == 0) ? -1 : currCoo - 7;//SE
+    delete[] legalMoves;
+    legalMoves = new Square*[9]{};
 
-    toCheck[6] = (currentPos->getPosX() == 0) ? -1 : currCoo - 1;//W
-    toCheck[7] = (currentPos->getPosX() == 7) ? -1 : currCoo + 1;//E
+    if (currentPos == nullptr || gameBoard == nullptr) return;
 
-    Piece* piece;
-    int lastLegalMove = 0;
-    for (int square : toCheck){
-        if (square == -1){
-            //No need to check
-        } else {
-            //TODO, checks presence and potential side of the piece on the destination
-            piece = gameBoard->getBoard()[square]->getOccupant();
-            if (piece != nullptr){
-                if (piece->getSide() == getSide()){
-                    //On the same team, cannot move nor take, not legal move
-                } else {
-                    //TODO, check if the move creates a check for our team before accepting it
-                    legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                    lastLegalMove++;
+    Square** board = gameBoard->getBoard();
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+    int moveCount = 0;
+    // Check the eight squares around the King.
+    for (int dx = -1; dx <= 1; dx++){
+        for (int dy = -1; dy <= 1; dy++){
+            // The King cannot move to its current square.
+            if (dx == 0 && dy == 0) continue;
+            int nextX = x + dx;
+            int nextY = y + dy;
+            // Check board boundaries.
+            if (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8){
+                Square* destination = board[nextY * 8 + nextX];
+                Piece* occupant = destination->getOccupant();
+                // Empty square.
+                if (occupant == nullptr){
+                    legalMoves[moveCount] = destination;
+                    moveCount++;
                 }
-            } else {
-                //TODO, same as above
-                legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                lastLegalMove++;
+
+                // Enemy piece.
+                else if (occupant->getSide() != getSide()){
+                    legalMoves[moveCount] = destination;
+                    moveCount++;
+                }
             }
         }
     }
 
+    // TODO:
+    // GameMaster needs to check whether these squares are attacked.
+}
+void King::Castle(){
+    // TODO: Implement castling later.
 }
 
 
@@ -200,8 +173,58 @@ Piece* Queen::clone(Square* newPos) const{
 }
 
 void Queen::Scan(Board* gameBoard){
+    delete[] legalMoves;
+    
+    legalMoves = new Square*[65]{};
+    if (currentPos == nullptr || gameBoard == nullptr) return;
 
+    Square** board = gameBoard->getBoard();
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+    int moveCount = 0;
+    // Queen moves in 8 directions.
+    int directions[8][2] = {
+        { 0,  1}, // Up
+        { 0, -1}, // Down
+        { 1,  0}, // Right
+        {-1,  0}, // Left
+        { 1,  1}, // Up-right
+        {-1,  1}, // Up-left
+        { 1, -1}, // Down-right
+        {-1, -1}  // Down-left
+    };
+    // Check each direction.
+    for (int i = 0; i < 8; i++){
+        int dx = directions[i][0];
+        int dy = directions[i][1];
+        int nextX = x + dx;
+        int nextY = y + dy;
+        // Continue moving in this direction.
+        while (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8){
+            Square* destination = board[nextY * 8 + nextX];
+            Piece* occupant = destination->getOccupant();
+            // Empty square: add and continue.
+            if (occupant == nullptr){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+            }
+            // Enemy piece: add, then stop.
+            else if (occupant->getSide() != getSide()){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+                break;
+            }
+            // Friendly piece: stop without adding.
+            else{
+                break;
+            }
+            // Move one square further in this direction.
+            nextX += dx;
+            nextY += dy;
+        }
+    }
 }
+
 
 
 
@@ -212,9 +235,56 @@ Piece* Rook::clone(Square* newPos) const{
 }
 
 void Rook::Scan(Board* gameBoard){
-
+    delete[] legalMoves;
+    
+    legalMoves = new Square*[65]{};
+    if (currentPos == nullptr || gameBoard == nullptr) return;
+    
+    Square** board = gameBoard->getBoard();
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+    int moveCount = 0;
+    // Rook moves horizontally and vertically.
+    int directions[4][2] = {
+        { 0,  1}, // Up
+        { 0, -1}, // Down
+        { 1,  0}, // Right
+        {-1,  0}  // Left
+    };
+    // Check each direction.
+    for (int i = 0; i < 4; i++){
+        int dx = directions[i][0];
+        int dy = directions[i][1];
+        int nextX = x + dx;
+        int nextY = y + dy;
+        
+        while (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8){
+            Square* destination = board[nextY * 8 + nextX];
+            Piece* occupant = destination->getOccupant();
+            // Empty square.
+            if (occupant == nullptr){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+            }
+            // Enemy piece.
+            else if (occupant->getSide() != getSide()){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+                break;
+            }
+            // Friendly piece.
+            else{
+                break;
+            }
+            nextX += dx;
+            nextY += dy;
+        }
+    }
 }
 
+void Rook::Castle(){
+    // TODO: Implement castling later.
+}
 
 
 Knight::Knight(int side, Square* startPos) : Piece('n', 3, side, startPos) {}
@@ -224,48 +294,48 @@ Piece* Knight::clone(Square* newPos) const{
 }
 
 void Knight::Scan(Board* gameBoard){
-    if (legalMoves) delete[] legalMoves;
-    legalMoves = new Square*[8];
-    //We need to scan each square around him
-    int currCoo = currentPos->getCoordinates();
-    int toCheck[8] = {-1};
-    toCheck[0] = (currentPos->getPosX() == 0 || currentPos->getPosY() >= 6) ? -1 : currCoo + 15;//NW
-    toCheck[1] = (currentPos->getPosX() == 7 || currentPos->getPosY() >= 6) ? -1 : currCoo + 17;//NE
+    delete[] legalMoves;
+    legalMoves = new Square*[9]{};
 
-    toCheck[2] = (currentPos->getPosX() >= 6 || currentPos->getPosY() == 7) ? -1 : currCoo + 10;//EN
-    toCheck[3] = (currentPos->getPosX() >= 6 || currentPos->getPosY() == 0) ? -1 : currCoo - 6;//ES
+    if (currentPos == nullptr || gameBoard == nullptr) return;
+    Square** board = gameBoard->getBoard();
 
-    toCheck[4] = (currentPos->getPosX() == 0 || currentPos->getPosY() >= 1) ? -1 : currCoo - 15;//SE
-    toCheck[5] = (currentPos->getPosX() == 7 || currentPos->getPosY() >= 1) ? -1 : currCoo - 17;//SW
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+    int moveCount = 0;
+    // The Knight has 8 possible L-shaped moves.
+    int moves[8][2] = {
+        { 1,  2},
+        { 2,  1},
+        { 2, -1},
+        { 1, -2},
+        {-1, -2},
+        {-2, -1},
+        {-2,  1},
+        {-1,  2}
+    };
+    for (int i = 0; i < 8; i++){
+        int nextX = x + moves[i][0];
+        int nextY = y + moves[i][1];
+        // Check board boundaries.
+        if (nextX >= 0 && nextX < 8 &&
+            nextY >= 0 && nextY < 8){
+            Square* destination = board[nextY * 8 + nextX];
+            Piece* occupant = destination->getOccupant();
+            // Empty square.
+            if (occupant == nullptr){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+            }
+            // Enemy piece.
+            else if (occupant->getSide() != getSide()){
 
-    toCheck[6] = (currentPos->getPosX() >= 1 || currentPos->getPosY() == 0) ? -1 : currCoo - 10;//WS
-    toCheck[7] = (currentPos->getPosX() >= 1 || currentPos->getPosY() == 7) ? -1 : currCoo + 6;//WN
-
-    Piece* piece;
-    int lastLegalMove = 0;
-    for (int square : toCheck){
-        if (square == -1){
-            //No need to check
-        } else {
-            //TODO, checks presence and potential side of the piece on the destination
-            piece = gameBoard->getBoard()[square]->getOccupant();
-            if (piece != nullptr){
-                if (piece->getSide() == getSide()){
-                    //On the same team, cannot move nor take, not legal move
-                } else {
-                    //TODO, check if the move creates a check for our team before accepting it
-                    legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                    lastLegalMove++;
-                }
-            } else {
-                //TODO, same as above
-                legalMoves[lastLegalMove] = gameBoard->getBoard()[square];
-                lastLegalMove++;
+                legalMoves[moveCount] = destination;
+                moveCount++;
             }
         }
     }
 }
-
 
 
 Bishop::Bishop(int side, Square* startPos) : Piece('b', 3, side, startPos) {}
@@ -274,7 +344,49 @@ Piece* Bishop::clone(Square* newPos) const{
     return new Bishop(getSide(), newPos);
 }
 
-
 void Bishop::Scan(Board* gameBoard){
+    delete[] legalMoves;
+    legalMoves = new Square*[65]{};
 
+    if (currentPos == nullptr || gameBoard == nullptr) return;
+    Square** board = gameBoard->getBoard();
+
+    int x = currentPos->getPosX();
+    int y = currentPos->getPosY();
+    int moveCount = 0;
+    // Bishop moves diagonally.
+    int directions[4][2] = {
+        { 1,  1}, // Up-right
+        {-1,  1}, // Up-left
+        { 1, -1}, // Down-right
+        {-1, -1}  // Down-left
+    };
+    // Check each direction.
+    for (int i = 0; i < 4; i++){
+        int dx = directions[i][0];
+        int dy = directions[i][1];
+        int nextX = x + dx;
+        int nextY = y + dy;
+        while (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8){
+            Square* destination = board[nextY * 8 + nextX];
+            Piece* occupant = destination->getOccupant();
+            // Empty square.
+            if (occupant == nullptr){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+            }
+            // Enemy piece.
+            else if (occupant->getSide() != getSide()){
+                legalMoves[moveCount] = destination;
+                moveCount++;
+                break;
+            }
+            // Friendly piece.
+            else{
+                break;
+            }
+            nextX += dx;
+            nextY += dy;
+        }
+    }
 }
