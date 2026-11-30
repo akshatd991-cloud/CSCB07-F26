@@ -2,7 +2,7 @@
 #include "Piece.h"
 #include <string>
 
-Square::Square(int posX, int posY): posX{posX}, posY{posY}, occupant{nullptr} 
+Square::Square(int posX, int posY): occupant{nullptr}, posX{posX}, posY{posY} 
 {
     char cooH = 97 + posX; //horizontal coordinates (97 being ASCII for 'a', posX 0)
     coordinates += cooH;
