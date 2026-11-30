@@ -2,8 +2,6 @@
 #include "Square.h"
 #include "Board.h"
 
-#pragma region PIECE SUPERCLASS
-
 Piece::Piece(char name, int value, int side, Square* startPos): 
     side{side}, pointVal{value}, name{name}, currentPos{startPos}, legalMoves{nullptr}, isChecked{false} {}
 
@@ -40,11 +38,11 @@ int Piece::getValue() const{
     return pointVal;
 }
 
-#pragma endregion
-
-#pragma region PAWN
-
 Pawn::Pawn(int side, Square* startPos) : Piece('p', 1, side, startPos) {}
+
+Piece* Pawn::clone(Square* newPos) const{
+    return new Pawn(getSide(), newPos);
+}
 
 void Pawn::Scan(Board* gameBoard){
     if (legalMoves) delete[] legalMoves;
@@ -119,11 +117,13 @@ void Pawn::EnPassant(){
 
 }
 
-#pragma endregion
 
-#pragma region KING
 
 King::King(int side, Square* startPos) : Piece('k', 100, side, startPos) {}
+
+Piece* King::clone(Square* newPos) const{
+    return new King(getSide(), newPos);
+}
 
 void King::Scan(Board* gameBoard){
     if (legalMoves) delete[] legalMoves;
@@ -168,32 +168,37 @@ void King::Scan(Board* gameBoard){
 
 }
 
-#pragma endregion
 
-#pragma region QUEEN
 
 Queen::Queen(int side, Square* startPos) : Piece('q', 9, side, startPos) {}
+
+Piece* Queen::clone(Square* newPos) const{
+    return new Queen(getSide(), newPos);
+}
 
 void Queen::Scan(Board* gameBoard){
 
 }
 
-#pragma endregion
 
-#pragma region ROOK
 
 Rook::Rook(int side, Square* startPos) : Piece('r', 5, side, startPos) {}
+
+Piece* Rook::clone(Square* newPos) const{
+    return new Rook(getSide(), newPos);
+}
 
 void Rook::Scan(Board* gameBoard){
 
 }
 
-#pragma endregion
 
-
-#pragma region KNIGHT
 
 Knight::Knight(int side, Square* startPos) : Piece('n', 3, side, startPos) {}
+
+Piece* Knight::clone(Square* newPos) const{
+    return new Knight(getSide(), newPos);
+}
 
 void Knight::Scan(Board* gameBoard){
     if (legalMoves) delete[] legalMoves;
@@ -238,15 +243,15 @@ void Knight::Scan(Board* gameBoard){
     }
 }
 
-#pragma endregion
 
-
-#pragma region BISHOP
 
 Bishop::Bishop(int side, Square* startPos) : Piece('b', 3, side, startPos) {}
+
+Piece* Bishop::clone(Square* newPos) const{
+    return new Bishop(getSide(), newPos);
+}
+
 
 void Bishop::Scan(Board* gameBoard){
 
 }
-
-#pragma endregion
