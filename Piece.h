@@ -1,7 +1,7 @@
 #ifndef PIECE_H
 #define PIECE_H
 
-class Board；
+class Board;
 class Square;
 
 class Piece{
@@ -13,6 +13,9 @@ class Piece{
     protected:
         Square* currentPos;
         Square** legalMoves;
+
+        void clearLegalMoves();//Clear the movement position calculated previously
+        void addLegalMove(Square* square);//Add a valid target cell to the array.
     
     public:
         Piece(char name, int value, int side, Square * startPos);
