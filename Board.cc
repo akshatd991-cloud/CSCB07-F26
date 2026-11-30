@@ -6,23 +6,19 @@
 
 Board::Board(): boardArr{new Square*[64]}
 {
-    for (int i = 0; i<8; ++i){
-        for (int j=0; j<8; ++j){
-            boardArr[8*i + j] = new Square(i, j);
+    for (int i = 0; i < 8; ++i){
+        for (int j = 0; j < 8; ++j){
+            boardArr[8*i + j] = new Square(j, i);
         }
     }
 }
 
-Board::Board(const Board &other): boardArr{new Square*[64]}
-{
+Board::Board(const Board &other): boardArr{new Square*[64]} {
     for (int i = 0; i < 64; ++i){
         boardArr[i] = new Square(*other.boardArr[i]); // copy Square pos
-
         Piece* oldPiece = other.boardArr[i]->getOccupant();
-
         if (oldPiece != nullptr){
             Piece* newPiece = oldPiece->clone(boardArr[i]);
-
             boardArr[i]->setOccupant(newPiece);
         }
     }
@@ -42,12 +38,16 @@ Board &Board::operator=(const Board &other){
 }
 
 Board &Board::operator=(Board &&other){
-    if (this == &other){
-        return *this;
-    }
+    if (&other == this) return *this;
     clearBoard();
-    delete[] boardArr;
-    
+
+    if (boardArr != nullptr){
+        for (int i = 0; i < 64; ++i){
+            delete boardArr[i];
+        }
+        delete[] boardArr;
+    }
+
     boardArr = other.boardArr;
     other.boardArr = nullptr;
 
@@ -56,7 +56,13 @@ Board &Board::operator=(Board &&other){
 
 Board::~Board(){
     clearBoard();
-    delete[] boardArr;
+
+    if (boardArr != nullptr){
+        for (int i = 0; i < 64; ++i){
+            delete boardArr[i];
+        }
+        delete[] boardArr;
+    }
 }
 
 void Board::clearBoard(){
@@ -102,8 +108,8 @@ void Board::setupBoard(){ //Setup a classic chess board
     };
 
     for (int i = 0; i<64; i++){
-        if (pieces.contains(i)) {
-            switch (pieces.at(i)){
+        if (board.contains(i)) {
+            switch (board.at(i)){
                 case 'R':
                     boardArr[i]->setOccupant(new Rook((i<32) ? 0 : 1, boardArr[i]));
                     break;
@@ -121,7 +127,6 @@ void Board::setupBoard(){ //Setup a classic chess board
                     break;
                 
             }
-            
         }
     }
 
