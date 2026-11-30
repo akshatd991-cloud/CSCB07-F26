@@ -5,6 +5,8 @@
 class Board{
     Square** boardArr;
 
+    void clearBoard();
+
     public:
         Board();
         Board(const Board &other);
@@ -13,11 +15,16 @@ class Board{
         Board &operator=(Board &&other);
         ~Board();
         bool isCheck();
+
+        Square* findKing(int side);
+        bool isSquareAttacked(Square* square, int attackingSide);
+        bool isInCheck(int side);
+
         Square** getBoard();
         void setupBoard();
 };
 
+std::ostream& operator<<(std::ostream& out, const Board& board);
 std::ostream& operator<<(std::ostream& out, Board* board);
-
 
 #endif
