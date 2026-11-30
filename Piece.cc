@@ -3,7 +3,8 @@
 #include "Board.h"
 
 Piece::Piece(char name, int value, int side, Square* startPos): 
-    side{side}, pointVal{value}, name{name}, currentPos{startPos}, legalMoves{nullptr}, isChecked{false} {}
+    side{side},pointVal{value},isChecked{false},hasMoved{false},
+    name{name},currentPos{startPos},legalMoves{nullptr}{}
 
 Piece::~Piece(){
     delete[] legalMoves;
@@ -23,6 +24,14 @@ Square *Piece::getPos() const{
 
 bool Piece::getIsChecked() const{
     return isChecked;
+}
+
+bool Piece::getHasMoved() const{
+    return hasMoved;
+}
+
+void Piece::setHasMoved(bool moved){
+    hasMoved = moved;
 }
 
 char Piece::getName() const{
@@ -45,7 +54,9 @@ int Piece::getValue() const{
 Pawn::Pawn(int side, Square* startPos) : Piece('p', 1, side, startPos) {}
 
 Piece* Pawn::clone(Square* newPos) const{
-    return new Pawn(getSide(), newPos);
+    Pawn* copy = new Pawn(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void Pawn::Scan(Board* gameBoard){
@@ -117,7 +128,9 @@ void Pawn::EnPassant(){
 King::King(int side, Square* startPos): Piece('k', 100, side, startPos) {}
 
 Piece* King::clone(Square* newPos) const{
-    return new King(getSide(), newPos);
+    King* copy = new King(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void King::Scan(Board* gameBoard){
@@ -169,7 +182,9 @@ void King::Castle(){
 Queen::Queen(int side, Square* startPos) : Piece('q', 9, side, startPos) {}
 
 Piece* Queen::clone(Square* newPos) const{
-    return new Queen(getSide(), newPos);
+    Queen* copy = new Queen(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void Queen::Scan(Board* gameBoard){
@@ -231,7 +246,9 @@ void Queen::Scan(Board* gameBoard){
 Rook::Rook(int side, Square* startPos) : Piece('r', 5, side, startPos) {}
 
 Piece* Rook::clone(Square* newPos) const{
-    return new Rook(getSide(), newPos);
+    Rook* copy = new Rook(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void Rook::Scan(Board* gameBoard){
@@ -290,7 +307,9 @@ void Rook::Castle(){
 Knight::Knight(int side, Square* startPos) : Piece('n', 3, side, startPos) {}
 
 Piece* Knight::clone(Square* newPos) const{
-    return new Knight(getSide(), newPos);
+    Knight* copy = new Knight(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void Knight::Scan(Board* gameBoard){
@@ -341,7 +360,9 @@ void Knight::Scan(Board* gameBoard){
 Bishop::Bishop(int side, Square* startPos) : Piece('b', 3, side, startPos) {}
 
 Piece* Bishop::clone(Square* newPos) const{
-    return new Bishop(getSide(), newPos);
+    Bishop* copy = new Bishop(getSide(), newPos);
+    copy->setHasMoved(getHasMoved());
+    return copy;
 }
 
 void Bishop::Scan(Board* gameBoard){
