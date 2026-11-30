@@ -13,51 +13,61 @@ Board::Board(): boardArr{new Square*[64]}
     }
 }
 
-Board::Board(const Board &other){
-    for (int i = 0; i<64; ++i){
-        boardArr[i] = new Square(*other.boardArr[i]);
+Board::Board(const Board &other): boardArr{new Square*[64]}
+{
+    for (int i = 0; i < 64; ++i){
+        boardArr[i] = new Square(*other.boardArr[i]); // copy Square pos
+
+        Piece* oldPiece = other.boardArr[i]->getOccupant();
+
+        if (oldPiece != nullptr){
+            Piece* newPiece = oldPiece->clone(boardArr[i]);
+
+            boardArr[i]->setOccupant(newPiece);
+        }
     }
 }
 
-Board::Board(Board &&other): boardArr{other.boardArr} {}
+Board::Board(Board &&other): boardArr{other.boardArr} {
+    other.boardArr = nullptr;
+}
 
 Board &Board::operator=(const Board &other){
     if (&other == this) return *this;
 
-    Square **newBoard = nullptr;
-    for (int i = 0; i<64; ++i){
-        newBoard[i] = new Square(*other.boardArr[i]);
-    }
-
-    for (int i = 0; i<64; ++i){
-        delete boardArr[i];
-    }
-    delete[] boardArr;
-
-    boardArr = newBoard;
+    Board temp{other};
+    std::swap(boardArr, temp.boardArr);
 
     return *this;
 }
 
 Board &Board::operator=(Board &&other){
-    std::swap(boardArr, other.boardArr);
+    if (this == &other){
+        return *this;
+    }
+    clearBoard();
+    delete[] boardArr;
+    
+    boardArr = other.boardArr;
+    other.boardArr = nullptr;
 
     return *this;
 }
 
 Board::~Board(){
-    for (int i = 0; i<64; ++i){
-        delete boardArr[i];
-    }
+    clearBoard();
     delete[] boardArr;
 }
 
-bool Board::isCheck(){
-    for (int i = 0; i<64; ++i){
-        if (boardArr[i]->getOccupant()->getIsChecked()) return true;
+void Board::clearBoard(){
+    if (boardArr == nullptr){
+        return;
     }
 
-    return false;
+    for (int i = 0; i < 64; ++i){
+        delete boardArr[i]->getOccupant();
+        boardArr[i]->setOccupant(nullptr);
+    }
 }
 
 Square** Board::getBoard(){
@@ -65,6 +75,8 @@ Square** Board::getBoard(){
 }
 
 void Board::setupBoard(){ //Setup a classic chess board
+    clearBoard();
+    
     const std::unordered_map<int, char> board = {
         {0, 'R'},
         {1, 'N'},
@@ -75,19 +87,19 @@ void Board::setupBoard(){ //Setup a classic chess board
         {6, 'N'},
         {7, 'R'},
 
-        {63, 'R'},
-        {62, 'N'},
-        {61, 'B'},
-        {60, 'K'},
-        {59, 'Q'},
-        {58, 'B'},
+        {56, 'R'},
         {57, 'N'},
-        {56, 'R'}
+        {58, 'B'},
+        {59, 'Q'},
+        {60, 'K'},
+        {61, 'B'},
+        {62, 'N'},
+        {63, 'R'}
     };
 
     for (int i = 0; i<64; i++){
-        if (board.contains(i)) {
-            switch (board.at(i)){
+        if (pieces.contains(i)) {
+            switch (pieces.at(i)){
                 case 'R':
                     boardArr[i]->setOccupant(new Rook((i<32) ? 0 : 1, boardArr[i]));
                     break;
@@ -103,31 +115,69 @@ void Board::setupBoard(){ //Setup a classic chess board
                 case 'K':
                     boardArr[i]->setOccupant(new King((i<32) ? 0 : 1, boardArr[i]));
                     break;
-                default:
-                    if (i > 7 && i < 15){ //Pawns for white
-                        boardArr[i]->setOccupant(new Pawn(0, boardArr[i]));
-                    } else if (i < 56 && i > 48){ //Pawns for black
-                        boardArr[i]->setOccupant(new Pawn(1, boardArr[i]));
-                    }
+                
             }
             
         }
     }
+
+    for (int i = 8; i < 16; ++i){
+        //White Pawns 
+        boardArr[i]->setOccupant(
+            new Pawn(0, boardArr[i])
+        );
+    }
+
+    for (int i = 48; i < 56; ++i){
+        //Black Pawns
+        boardArr[i]->setOccupant(
+            new Pawn(1, boardArr[i])
+        );
+    }
+
 }
 
-std::ostream& operator<<(std::ostream& out, Board* board){
-    Piece* current;
-    for (int i = 7; i>=0; --i){
-        out << i << " ";
-        for (int j=7; j>=0; --j){
-            current = board->getBoard()[8*i + j]->getOccupant();
-            if (current == nullptr) {
-                out << ((i+j)%2 == 1) ? " ": "-";
+bool Board::isCheck(){
+    for (int i = 0; i < 64; ++i){
+
+        Piece* piece = boardArr[i]->getOccupant();
+
+        if (piece != nullptr && piece->getIsChecked()){
+            return true;
+        }
+    }
+
+    return false;
+}
+
+std::ostream& operator<<(std::ostream& out, const Board& board){
+    Square** arr = const_cast<Board&>(board).getBoard();
+    for (int i = 7; i >= 0; --i){
+        out << i + 1 << " ";
+        for (int j = 0; j < 8; ++j){//a to h
+            Piece* current = arr[8 * i + j]->getOccupant();
+
+            if (current == nullptr){
+                //white""，black"_"
+                out << (((i + j) % 2 == 1) ? " " : "_");
             } else {
                 out << current->getName();
             }
         }
+
         out << std::endl;
     }
-    out << " abcdefgh" << std::endl; 
+
+    out << "  abcdefgh" << std::endl;
+    return out;
+}
+
+
+std::ostream& operator<<(std::ostream& out, Board* board){
+
+    if (board == nullptr){
+        return out;
+    }
+
+    return out << *board;
 }
