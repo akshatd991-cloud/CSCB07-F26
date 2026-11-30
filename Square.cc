@@ -9,7 +9,7 @@ Square::Square(int posX, int posY): occupant{nullptr}, posX{posX}, posY{posY}
     coordinates += std::to_string(posY+1); //Because we use the line numbers 0-7, but the line numbers displayed in chess are 1-8
 }
 
-Square::Square(const Square& other):coordinates{other.coordinates},occupant{nullptr},posX{other.posX},posY{other.posY}{}
+Square::Square(const Square &other):coordinates{other.coordinates},occupant{nullptr},posX{other.posX},posY{other.posY}{}
 
 
 Piece *Square::getOccupant() const{
