@@ -21,6 +21,7 @@ class Board{
         bool isInCheck(int side);
 
         Square** getBoard();
+        Square** getBoard() const;
         void setupBoard();
 };
 
