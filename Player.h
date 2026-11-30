@@ -9,7 +9,7 @@ class Player{
 
     public:
         Player();
-        void scanForCheck();
+        void scanForCheck(); //Change this it should return  a bool and take a board as input
         void deletePiece(Piece& piece);
         bool getIsChecked() const;
 };
