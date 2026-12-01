@@ -143,6 +143,8 @@ void Board::setupBoard(){ //Setup a classic chess board
                 case 'K':
                     boardArr[i]->setOccupant(new King((i<32) ? 0 : 1, boardArr[i]));
                     break;
+                default:
+                    break;
                 
             }
         }
