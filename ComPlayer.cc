@@ -9,7 +9,7 @@
 
 
 //Add constructor
-
+ComputerPlayer::ComputerPlayer(int difficulty): difficulty{difficulty} {}
 //Minmax algorithm
  struct Move
         {
@@ -35,7 +35,7 @@ static int indexP(Board *board, Piece *piece)
     Square **arr = board->getBoard();
     for (int i = 0; i < 64; i++)
     {
-        if (arr[i]->getOccupant == piece) 
+        if (arr[i]->getOccupant() == piece) 
         {
                 return i;
         }
@@ -52,7 +52,7 @@ Piece **getPieces(Board *board, int side, Piece **pieces)
                 Piece *collected = board->getBoard()[i] -> getOccupant();
                 if(collected != nullptr && collected->getSide() == side)
                 {
-                        if(piece->getName == "K" || piece->getName == "k")
+                        if(collected->getName() == 'K' || collected->getName() == 'k')
                         {
                                 pieces[0] = collected;
                         }
@@ -65,10 +65,130 @@ Piece **getPieces(Board *board, int side, Piece **pieces)
                         }
                 }
         }
-        out[n] = nullptr;
+        pieces[n] = nullptr;
+        return pieces;
 }
 
-Move getNextMove(Board *tempBoard, int depth, pieces **mypieces, pieces **enemyPieces)
+int makeMove(int startIdx, int endIdx, Board *boardM)
+{
+        int points = 0;
+        Square *start = boardM->getBoard()[startIdx];
+        Square *end = boardM->getBoard()[endIdx];
+        Piece *curr = start->getOccupant();
+        if (end->getOccupant() == nullptr)
+        {
+              end->setOccupant(curr);
+             
+        }
+        else
+        {
+                points += end->getOccupant()->getValue();
+                delete end->getOccupant();
+                end ->setOccupant(curr);
+                
+        }
+        start->setOccupant(nullptr);
+      
+        return points;
+     
+
+
+}
+//King piece will be initialized as the first piece always as it will never be nullptr
+
+int miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe)
+{        
+                if(depth == 0)
+                {
+                        return(botVal - enemyVal);
+                }
+                int bestScore = isMe ? -10000000 : 10000000;
+
+                bool movesAvailable = false;
+ 
+                for(int i = 0; mypieces[i] != nullptr; i++)
+                {
+                      
+                        mypieces[i]->Scan(tempBoard);
+                        int j = 0;
+                        Square **legalMoves = mypieces[i]->getLegalMoves();
+                        if (legalMoves == nullptr) 
+                        {        
+                                continue;
+                        }
+                        int side = mypieces[i]->getSide();
+                        int startIdx = indexP(tempBoard, mypieces[i]);
+ 
+                        
+                        while(legalMoves[j] != nullptr)
+                        {
+                                
+                                Board *temp2 = new Board(*tempBoard);
+                                int endIdx = indexSq(tempBoard, legalMoves[j]);
+                                int moveVal = makeMove(startIdx, endIdx, temp2);
+                                int newBotVal = botVal;
+                                int newEnemyVal = enemyVal;
+                         
+                                Piece *newMine[17];
+                                Piece *newEnemy[17];
+                         
+                                getPieces(temp2, side, newMine);
+                                getPieces(temp2, 1 - side, newEnemy);
+                                
+                                bool testM = scanForCheck(newMine[0]); //Scan for check takes piece pointer 
+                                if (testM == false )
+                                {       
+                                  
+                                        movesAvailable = true;
+                                        int tempScore;
+                                        if (isMe)
+                                        {
+                                                newBotVal += moveVal;
+                                                tempScore = miniMax(temp2, depth - 1, newEnemy, newMine, newBotVal, newEnemyVal, false);
+                                                if (tempScore > bestScore) 
+                                                {
+                                                     bestScore = tempScore;
+                                                }
+                                        }
+                                        else
+                                        {
+                                                newEnemyVal += moveVal;
+                                                tempScore = miniMax(temp2, depth - 1, newEnemy, newMine, newBotVal, newEnemyVal, true);
+                                                if (tempScore < bestScore) 
+                                                {
+                                                     bestScore = tempScore;
+                                                }
+                                        }
+                                         
+                                }
+                                
+                                delete temp2;
+                                j++;
+                                   
+                        }
+                         
+                }   
+               
+        
+         if (movesAvailable == false)
+         {
+                   int mateScore = 0;
+                   if (scanForCheck(mypieces[0]) == true)
+                   {
+                       isMe ? (mateScore = -1000000 - depth * 10) : (mateScore = 1000000 + depth * 10);
+                   }
+                   return(mateScore);
+                 
+         }
+         return(bestScore);
+       
+        
+}
+
+
+
+
+Move getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces)
 {        
        
         
@@ -78,35 +198,49 @@ Move getNextMove(Board *tempBoard, int depth, pieces **mypieces, pieces **enemyP
         Square *endSq = nullptr;
         Move bestMove{nullptr, nullptr};
         int side = mypieces[0]->getSide();
-        legalMoves = pieces[i]->getLegalMoves();
-        for(int i = 0; i < 16; i++)
+ 
+       
+
+      
+ 
+        for(int i = 0; mypieces[i] != nullptr; i++)
         {
-                if(mypieces[i] = nullptr)
-                {
-                        continue;
-                }
-                mypieces[i]->scan();
-                int j = 0;
-                legalMoves = mypieces[i]->getLegalMoves();
+                
+                mypieces[i]->Scan(tempBoard);
+                
+                Square **legalMoves = mypieces[i]->getLegalMoves();
+              
                 if (legalMoves == nullptr)
                 {
                     continue;
                 }
+                
+                int startIdx = indexP(tempBoard, mypieces[i]);
+                int j = 0;
                 while(legalMoves[j] != nullptr)
-                {
+                { 
+                        
+                        
+                        
+                        Board *temp2 = new Board(*tempBoard);
+                        int endIdx = indexSq(tempBoard, legalMoves[j]);
+                        int botVal = makeMove(startIdx, endIdx, temp2);
 
-                        int boardScore;
-                        Board *temp2 = new Board(tempBoard);
-                        int botVal = makemove(legalMoves[j], mypieces[i], temp2);
-                        bool testM = scanForCheck(temp2);
+                        Piece *newMine[17];
+                        Piece *newEnemy[17];
+
+                        getPieces(temp2, side, newMine);
+                        getPieces(temp2, 1-side, newEnemy);
+                        
+                        bool testM = scanForCheck(newMine[0]);
                         if (testM == false)
                         {       
                                 
-                                int score = miniMax(temp2, difficulty-1, enemyPieces, myPieces, botVal, 0, false)
+                                int score = miniMax(temp2, depth-1, newEnemy, newMine, botVal, 0, false);
                                 if (score > bestScore)
                                 {
                                         bestScore =score;
-                                        startSq = mypieces[i];
+                                        startSq = tempBoard->getBoard()[startIdx];
                                         endSq = legalMoves[j];
                                        
                                 }
@@ -124,82 +258,13 @@ Move getNextMove(Board *tempBoard, int depth, pieces **mypieces, pieces **enemyP
         return(bestMove);
 }
 
-//King piece will be initialized as the first piece always as it will never be nullptr
 
-int miniMax(Board *tempBoard, int depth, pieces **mypieces, pieces **enemyPieces, int botVal, int enemyVal, bool isMe, int bestScore)
-{        
-                if(depth == 0)
-                {
-                        return(botVal - enemyVal);
-                }
-        
-                for(int i = 0; i < 16; i++)
-                {
-                       if (mypieces[i] == nullptr)
-                       {     
-                               continue; 
-                       }
-                        
-                        mypieces[i]->scan();
-                        int j = 0;
-                        Square **legalMoves = mypieces[i]->getLegalMoves();
-                        if (legalMoves == nullptr) 
-                        {        
-                                continue;
-                        }
-
-                        
-                        while(legalMoves[j] != nullptr)
-                        {
-        
-                                int bestScore = -100000;
-                                Board *temp2 = new Board(tempBoard);
-                                int moveVal = makemove(legalMoves[j], mypieces[i], temp2);
-                                newBotVal = botVal;
-                                newEnemyVal = enemyVal;
-                                
-                                
-                                bool testM = scanForCheck(mypieces[0]); //Scan for check takes piece pointer 
-                                if (testM == false )
-                                {       
-                                        if (isMe)
-                                        {
-                                                newBotVal += moveVal;
-                                                miniMax(temp2, depth - 1, enemypieces, mypieces, newBotVal, newEnemyVal, false);
-                                        }
-                                        else
-                                        {
-                                                newEnemyVal += moveVal;
-                                                miniMax(temp2, depth - 1, enemypieces, mypieces, newBotVal, newEnemyVal, true);
-                                        }
-                                         
-                                }
-                                
-                                delete temp2;
-                                   
-                        }
-                }   
-        }
-       
-        
-}
-int makeMove(Square *move, Piece curr, Board *boardM)
+Move BotMove(Board *gameBoard, int side, int difficulty)
 {
-        int points = 0;
-        if (move->occupant = nullptr)
-        {
-                points = 0;
-        }
-        else
-        {
-                move ->setOccupant(curr);
-                points += move->occupant->pointVal;
-        }
-      
-        return point;
-{        
-
-
+        Piece *newMine[17];
+        Piece *newEnemy[17];
+        getPieces(gameBoard, side, newMine);
+        getPieces(gameBoard, 1 - side, newEnemy);
+        return getNextMove(gameBoard, difficulty, newMine, newEnemy);
 }
-
 
