@@ -32,7 +32,11 @@ Board &Board::operator=(const Board &other){
     if (&other == this) return *this;
     
     Square **newBoard = new Square*[64];
-    for (int i = 0; i<64 ++i)
+    for (int i = 0; i < 64; ++i)  
+    {
+        newBoard[i] = new Square(*other.boardArr[i]);
+    }
+    for (int i = 0; i<64; ++i)
     {
         Piece *piece = other.boardArr[i]->getOccupant();
         if (piece != nullptr)
@@ -40,13 +44,14 @@ Board &Board::operator=(const Board &other){
             newBoard[i]->setOccupant(piece->clone(newBoard[i]));
         }
     }
+    clearBoard(); //Clear Stray Pieces
     if (boardArr != nullptr)
     {
-        for (int i = 0; i<64 ++i)
+        for (int i = 0; i<64; ++i)
         {
             delete boardArr[i];
         }
-        delete boardArr[];
+        delete[] boardArr;
     }
     
     boardArr = newBoard;
@@ -181,10 +186,11 @@ bool Board::isCheck(){
 
 std::ostream& operator<<(std::ostream& out, const Board& board){
     Square** arr = board.getBoard();
+    Piece* current;
     for (int i = 7; i >= 0; --i){
-        out << i + 1 << " ";
+        out << (i + 1) << " ";
         for (int j = 0; j < 8; ++j){//a to h
-            Piece* current = arr[8 * i + j]->getOccupant();
+            current = arr[8 * i + j]->getOccupant();
 
             if (current == nullptr){
                 //white""，black"_"
