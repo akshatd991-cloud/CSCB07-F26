@@ -387,11 +387,13 @@ void GameMaster::Resign()
 {
     if ((turn%2) == 0)
     {
+         blackPoints += 1;
          cout << "Black wins!" << endl;
          endGame();
     }
     else
     {
+        whitePoints += 1;
         cout << "White wins!" <<endl;
         endGame();
     }
