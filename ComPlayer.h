@@ -20,7 +20,7 @@ class ComputerPlayer: public Player{
     int miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe);
 
     public:
-        ComputerPlayer(int difficulty, side);
+        ComputerPlayer(int difficulty, int side);
         Move getMove(Board *board, int side);
 };
 
