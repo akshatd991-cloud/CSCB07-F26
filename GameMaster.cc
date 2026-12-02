@@ -8,15 +8,26 @@
 using namespace std;
 
 GameMaster::GameMaster(): 
-    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}
-{}
+    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, Bot1{nullptr}, Bot2{nullptr}{}
 
+GameMaster::~GameMaster(){
+    delete player1;
+    delete player2;
+    delete gameBoard;   
+}
 
-struct Move
+GameMaster::Piece *findKing(Board *board, int side)
 {
-    Square* start;
-    Square* end;
-};
+    for (int i = 0; i < 64; i++)
+    {
+        Piece *piece = board->getBoard()[i]->getOccupant();
+        if (piece != nullptr && piece->getSide() == side && (piece->getName() == 'k' || piece->getName() == 'K'))
+        {
+            return piece;
+        }
+    }
+    return nullptr;
+}
 
 
 void GameMaster::drawBoard(){
@@ -28,22 +39,26 @@ bool GameMaster::checkMate(){
 }
 
 void GameMaster::startGame(std::string p1, std::string p2){
+    gameBoard->setupBoard();
     if (p1 == "human"){
-        player1 = new HumanPlayer;
+        player1 = new HumanPlayer(0, gameBoard);
     } else { //if the player is not "human" then it is "computer[x]", where x is a single digit for the difficulty
-        int botDiff = p1[9] - '0'; //converts the digit char into an int
-        player1 = new ComputerPlayer(botDiff);
+        int botDiff = p1[8] - '0'; //converts the digit char into an int
+        bot1 = new ComputerPlayer(botDiff, 0, gameBoard);
+        player1 = bot1;
+        
     }
 
     if (p2 == "human"){
-        player2 = new HumanPlayer;
+        player2 = new HumanPlayer(1, gameBoard);
     } else {
-        int botDiff = p2[9] - '0';
-        player2 = new ComputerPlayer(botDiff);
+        int botDiff = p2[8] - '1';
+        bot2 = new ComputerPlayer(botDiff, 0, gameBoard);
+        player2 = bot2;
     }
 
     isPlaying = true;
-    gameBoard->setupBoard();
+    
 }
 
 void GameMaster::endGame(){
@@ -109,8 +124,8 @@ void GameMaster::nextMove(){
                     return;
                 }
                 //Create Temporary Board
-                Board *temp = new Board(*gameboard);
-                Square **tempArr
+                Board *temp = new Board(*gameBoard);
+                Square **tempArr;
                 //TODO, check if the destination is a valid move (using Scan and legalMoves)
                 piece->Scan(temp);// Scan possible moves
                 bool movable = false;
@@ -122,31 +137,36 @@ void GameMaster::nextMove(){
                     {
                         if (end == legalMoves[i])
                         {
-                            tempArr[startIndex].setOccupant(nullptr); 
-                            tempArr[endIndex].setOccupant(piece);
+                            Piece *tempDisplaced = player1->DoMove(startIndex, endIndex, temp);
+                            delete tempDisplaced;
+                            player1->scanForCheck(findKing(temp, 0), temp);
+                            if (player1->getIsChecked() == false)
+                            {
+                                movable = true;
+                            }
                             break;
                             
                         }  
-                        player1.scanForCheck();
-                        if (player1.isChecked() == false)
-                        {
-                            movable = true;
-                        }
-                        i++
+                        
+                        i++;
 
-                        if (movable=true)
-                        {
-                            delete temp;
-                            Piece *displaced = DoMove(startIndex, endIndex, board)
-                            player2.getRidOfPiece(displaced);
-                            delete displaced;
-                        }
+                        
                     }
                     
                 }
-                
-                turn += 1;
-                drawBoard()
+                delete temp;
+                if (movable == true)
+                {
+                    Piece *displaced = player1->DoMove(startIndex, endIndex, gameBoard);
+                    if (displaced != nullptr)
+                    {
+                        player2->getRidOfPiece(*displaced);
+                        delete displaced;
+                    }
+                    turn += 1;
+                    drawBoard();
+                }
+            
                 //TODO, Check whether the move leaves own King in check // in PROGRESS
 
                 //TODO, execute the move if everything passes
@@ -155,12 +175,20 @@ void GameMaster::nextMove(){
             }
         } else {
             //Player 1 is computer
-            Move botMove = player1.BotMove(board);
-            startIndex = botMove.start->getCoordinates();
-            endIndex = botMove.end->getCoordinates();
-            Piece *displaced = DoMove(startIndex, endIndex, board);
-            player2.getRidOfPiece(displaced);
-            delete displaced;
+            Move botMove = bot1->BotMove(gameBoard);
+            if (botMove.start == nullptr){
+                return;     
+            }
+            int startIndex = botMove.start->getCoordinates();
+            int endIndex = botMove.end->getCoordinates();
+            Piece *displaced = player1->DoMove(startIndex, endIndex, gameBoard);
+            if (displaced != nullptr)
+            {
+                player2->getRidOfPiece(*displaced);
+                delete displaced;
+            }
+            turn += 1;
+            drawBoard();
             
             //TODO, call the computer scan, then execute the move (the move should always be valid due to the scan)
         }
@@ -207,10 +235,9 @@ void GameMaster::nextMove(){
                     return;
                 }
                 //Create Temporary Board
-                Board *temp = new Board(*gameboard);
-                Square **tempArr
+                Board *temp = new Board(*gameBoard);
                 //TODO, check if the destination is a valid move (using Scan and legalMoves)
-                piece->Scan(temp);// Scan possible moves
+                piece->Scan(gameBoard);// Scan possible moves
                 bool movable = false;
                 Square **legalMoves = piece->getLegalMoves();
                 if (legalMoves != nullptr)
@@ -220,40 +247,51 @@ void GameMaster::nextMove(){
                     {
                         if (end == legalMoves[i])
                         {
-                            tempArr[startIndex].setOccupant(nullptr); 
-                            tempArr[endIndex].setOccupant(piece);
+                            Piece *tempDisplaced = player2->DoMove(startIndex, endIndex, temp);
+                            delete tempDisplaced;
+                            player2->scanForCheck(findKing(temp, 1), temp);
+                            if (player2->getIsChecked() == false)
+                            {
+                                movable = true;
+                            }
                             break;
                             
                         }  
-                        player1.scanForCheck();
-                        if (player1.isChecked() == false)
-                        {
-                            movable = true;
-                        }
+                       
                         i++
 
-                        if (movable=true)
-                        {
-                            delete temp;
-                            Piece *displaced = DoMove(startIndex, endIndex, board)
-                            player1.getRidOfPiece(displaced);
-                            delete displaced;
-                        }
+                        
                     }
                     
+                    
+                }
+                delete temp;
+                if (movable == true)
+                {
+                    Piece *displaced = player2->DoMove(startIndex, endIndex, gameBoard);
+                    if (displaced != nullptr)
+                    {
+                        player1->getRidOfPiece(*displaced);
+                        delete displaced;
+                    }
+                    turn += 1;
+                    drawBoard();
                 }
                 
-                turn += 1;
-                drawBoard()
             //TODO, just copy from player 1, adjust for sides
         } else {
             //Player 2 is computer
-            Move botMove = player1.BotMove(board);
+            Move botMove = bot2->getMove(gameBoard, 1);
             startIndex = botMove.start->getCoordinates();
             endIndex = botMove.end->getCoordinates();
-            Piece *displaced = DoMove(startIndex, endIndex, board);
-            player2.getRidOfPiece(displaced);
-            delete displaced;
+            Piece *displaced = player2->DoMove(startIndex, endIndex, gameBoard);
+            if (displaced != nullptr)
+            {
+                player1->getRidOfPiece(*displaced);
+                delete displaced;
+            };
+            turn += 1;
+            drawBoard();
             //TODO, same as player 1 computer
         }
     }
