@@ -207,8 +207,8 @@ void GameMaster::nextMove(){
     if(isOnlyKing)
     {
         cout << "Stalemate!" << endl;
-        blackPoints += 0.5;
-        whitePoints += 0.5;
+        blackScore += 0.5;
+        whiteScore += 0.5;
         endGame();
         return;
 
