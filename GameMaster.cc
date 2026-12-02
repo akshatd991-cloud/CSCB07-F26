@@ -59,6 +59,7 @@ bool GameMaster::hasLegal(Board *board, Player *player, int side)
                     delete temp;
                     if (noEscape == false) 
                     {
+                        
                         return true;
                     }
                 }
