@@ -108,7 +108,7 @@ Piece *Player::DoMove(int startIdx, int endIdx, Board *boardM)
 
 bool Player::getIsChecked() const
 {
-    return(isChecked());
+    return(isChecked);
 }
 
 
