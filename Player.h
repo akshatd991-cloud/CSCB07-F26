@@ -11,9 +11,10 @@ class Player{
         Player(int side, Board *board);
         ~Player();
         
-        void scanForCheck(); //Change this it should return  a bool and take a board as input
+        bool scanForCheck(Board *board); 
         void getRidOfPiece(Piece& piece);
         bool getIsChecked() const;
+        Piece *DoMove(int startIdx, int endIdx, Board *boardM);
 };
 
 #endif
