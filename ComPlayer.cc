@@ -9,13 +9,9 @@
 
 
 //Add constructor
-ComputerPlayer::ComputerPlayer(int difficulty int side): Player(side), difficulty{difficulty} {}
+ComputerPlayer::ComputerPlayer(int difficulty, int side): Player(side), difficulty{difficulty} {}
 //Minmax algorithm
-struct Move
-        {
-            Square* start;
-            Square* end;
-        };
+
 
 int ComputerPlayer::indexSq(Board *board, Square *sq)
 {
