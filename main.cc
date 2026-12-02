@@ -49,8 +49,25 @@ int main(){
                 
                 break;
             case Commands::Move:
-                gm->nextMove();
+                if (p1 != "human" && p2 != "human") 
+                {
+                    while (gm->getIsPlaying())
+                    {
+                        gm->nextMove();
+                    }
+                }
+                else 
+                {
+                    gm->nextMove();
+                    if (gm->getIsPlaying() && ((p1 == "human" && p2 != "human") || (p1 != "human" && p2 == "human"))) 
+                    {
+                        gm->nextMove();
+                    }
+                 }
+                
+                
                 break;
+        
             case Commands::Setup:
                 cout << "entering setup" << endl;
                 break;
