@@ -31,7 +31,7 @@ int main() {
                 cout << "Invalid player type. Use human or computer1-4." << endl;
                 continue;
             }
-            cout << "If first or both players are bots enter an empty Move command to start the game." << endl;
+            cout << "If first or both players are bots enter an empty move command to start the game." << endl;
             gm.startGame(white, black);
             if (gm.getIsPlaying()) gm.drawBoard();
         } else if (command == "move") {
