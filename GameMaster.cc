@@ -2,426 +2,321 @@
 #include <iostream>
 #include <typeinfo>
 #include <string>
+#include <cctype>
+#include <sstream>
 #include "HumanPlayer.h"
 #include "ComPlayer.h"
-#include <utility>
+
 using namespace std;
 
-GameMaster::GameMaster(): 
-    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, bot1{nullptr}, bot2{nullptr}, whitePoints{0}, blackPoints{0}{}
+GameMaster::GameMaster():
+    gameBoard{new Board}, isPlaying{false}, turn{0},
+    player1{nullptr}, player2{nullptr}, bot1{nullptr}, bot2{nullptr},
+    whiteScore{0.0}, blackScore{0.0}, finishByCheckmate{false}, customSetup{false} {}
 
 GameMaster::~GameMaster(){
     delete player1;
     delete player2;
-    delete gameBoard;   
+    delete gameBoard;
 }
 
-Piece *GameMaster::findKing(Board *board, int side)
-{
-    for (int i = 0; i < 64; i++)
-    {
-        Piece *piece = board->getBoard()[i]->getOccupant();
-        if (piece != nullptr && piece->getSide() == side && (piece->getName() == 'k' || piece->getName() == 'K'))
-        {
-            return piece;
-        }
-    }
-    return nullptr;
+Piece *GameMaster::findKing(Board *board, int side){
+    if (board == nullptr) return nullptr;
+    Square* kingSquare = board->findKing(side);
+    return kingSquare == nullptr ? nullptr : kingSquare->getOccupant();
 }
-
-
 
 void GameMaster::drawBoard(){
-    cout << gameBoard << endl;
+    if (gameBoard != nullptr) cout << *gameBoard << endl;
 }
-bool GameMaster::hasLegal(Board *board, Player *player, int side)
-{
-    for (int i = 0; i < 64; i++)
-    {
+
+bool GameMaster::hasLegal(Board *board, Player *player, int side){
+    if (board == nullptr || player == nullptr) return false;
+    for (int i = 0; i < 64; ++i){
         Piece *piece = board->getBoard()[i]->getOccupant();
-        if (piece == nullptr)
-        {
-            continue;
-        }
-        if (piece->getSide() == side)
-        {
-            piece->Scan(board);
-            Square **moves = piece->getLegalMoves();
-            if(moves != nullptr)
-            {
-                for(int j = 0; moves[j] != nullptr; j++)
-                {
-                    Board *temp = new Board(*board);
-                    Piece *tempDisplaced = player->DoMove(i, moves[j]->getCoordinates(), temp);
-                    delete tempDisplaced;
-                    player->scanForCheck(findKing(temp, side), temp);
-                    bool noEscape = player->getIsChecked();
-                    delete temp;
-                    if (noEscape == false) 
-                    {
-                        
-                        return true;
-                    }
-                }
-            }
-            
+        if (piece == nullptr || piece->getSide() != side) continue;
+
+        piece->Scan(board);
+        Square **moves = piece->getLegalMoves();
+        if (moves == nullptr) continue;
+
+        for (int j = 0; moves[j] != nullptr; ++j){
+            const int endIndex = moves[j]->getCoordinates();
+            Board temp(*board);
+            Piece *captured = player->DoMove(i, endIndex, &temp);
+            delete captured;
+            if (!temp.isInCheck(side)) return true;
         }
     }
     return false;
 }
 
-
 bool GameMaster::checkMate(Board *board, Player *next, int nextSide){
-    bool inCheck = next->scanForCheck(findKing(board, nextSide), board);
-    
-    string moverName = (nextSide == 0) ? "Black" : "White";
-    if (hasLegal(board, next, nextSide) == false)
-    {
-        if (inCheck){
-            cout << "Checkmate! " << moverName << " wins!" << endl;
+    if (board == nullptr || next == nullptr) return false;
+    const bool inCheck = board->isInCheck(nextSide);
+    if (!hasLegal(board, next, nextSide)) {
+        if (inCheck) {
+            const string winner = (nextSide == 0) ? "Black" : "White";
+            cout << "Checkmate! " << winner << " wins!" << endl;
+            if (nextSide == 0) blackScore += 1.0;
+            else whiteScore += 1.0;
         } else {
             cout << "Stalemate!" << endl;
-            blackPoints += 0.5;
-            whitePoints += 0.5;
+            whiteScore += 0.5;
+            blackScore += 0.5;
         }
         return true;
     }
     return false;
 }
 
+void GameMaster::startGame(string p1, string p2){
+    auto validPlayer = [](const string& value) {
+        return value == "human" || value == "computer1" || value == "computer2" ||
+               value == "computer3" || value == "computer4";
+    };
+    if (!validPlayer(p1) || !validPlayer(p2)) {
+        cout << "Invalid player type. Use human or computer1-4." << endl;
+        return;
+    }
+    if (player1 != nullptr || player2 != nullptr) endGame();
+    if (!customSetup) gameBoard->setupBoard();
+    customSetup = false;
+    // Preserve the side selected in setup mode.
+    if (turn < 0 || turn > 1) turn = 0;
+    bot1 = nullptr;
+    bot2 = nullptr;
 
-
-void GameMaster::startGame(std::string p1, std::string p2){
-    gameBoard->setupBoard();
-    if (p1 == "human"){
-        player1 = new HumanPlayer(0, gameBoard);
-    } else { //if the player is not "human" then it is "computer[x]", where x is a single digit for the difficulty
-        int botDiff = p1[8] - '0'; //converts the digit char into an int
+    if (p1 == "human") player1 = new HumanPlayer(0, gameBoard);
+    else {
+        int botDiff = (p1.size() > 8) ? p1[8] - '0' : 1;
         bot1 = new ComputerPlayer(botDiff, 0, gameBoard);
         player1 = bot1;
-        
     }
 
-    if (p2 == "human"){
-        player2 = new HumanPlayer(1, gameBoard);
-    } else {
-        int botDiff = p2[8] - '0';
+    if (p2 == "human") player2 = new HumanPlayer(1, gameBoard);
+    else {
+        int botDiff = (p2.size() > 8) ? p2[8] - '0' : 1;
         bot2 = new ComputerPlayer(botDiff, 1, gameBoard);
         player2 = bot2;
     }
-
     isPlaying = true;
-    
 }
 
 void GameMaster::endGame(){
     isPlaying = false;
     turn = 0;
-
     delete player1;
     player1 = nullptr;
     delete player2;
-    player2 =nullptr;
-
+    player2 = nullptr;
+    bot1 = nullptr;
+    bot2 = nullptr;
     delete gameBoard;
     gameBoard = new Board;
+    customSetup = false;
+}
+
+void GameMaster::promotePawn(int endIndex, int side, char promotion){
+    Square* square = gameBoard->getBoard()[endIndex];
+    Piece* pawn = square->getOccupant();
+    if (pawn == nullptr || (pawn->getName() != 'P' && pawn->getName() != 'p')) return;
+    const int lastRank = (side == 0) ? 7 : 0;
+    if (square->getPosY() != lastRank) return;
+
+    char choice = static_cast<char>(tolower(static_cast<unsigned char>(promotion)));
+    if (choice != 'q' && choice != 'r' && choice != 'b' && choice != 'n') choice = 'q';
+    delete pawn;
+
+    Piece* promoted = nullptr;
+    switch (choice){
+        case 'r': promoted = new Rook(side, square); break;
+        case 'b': promoted = new Bishop(side, square); break;
+        case 'n': promoted = new Knight(side, square); break;
+        default: promoted = new Queen(side, square); break;
+    }
+    promoted->setHasMoved(true);
+    square->setOccupant(promoted);
+}
+
+bool GameMaster::executeMove(int startIndex, int endIndex, int side, char promotion){
+    if (gameBoard == nullptr || startIndex < 0 || startIndex >= 64 ||
+        endIndex < 0 || endIndex >= 64 || startIndex == endIndex) return false;
+
+    Square* start = gameBoard->getBoard()[startIndex];
+    Square* end = gameBoard->getBoard()[endIndex];
+    Piece* piece = start->getOccupant();
+    if (piece == nullptr || piece->getSide() != side) return false;
+
+    piece->Scan(gameBoard);
+    bool destinationIsLegal = false;
+    Square** moves = piece->getLegalMoves();
+    if (moves != nullptr){
+        for (int i = 0; moves[i] != nullptr; ++i){
+            if (moves[i] == end){ destinationIsLegal = true; break; }
+        }
+    }
+    if (!destinationIsLegal) return false;
+
+    Player* mover = (side == 0) ? player1 : player2;
+    Player* opponent = (side == 0) ? player2 : player1;
+
+    // Simulate first. This also simulates en passant and castling because
+    // those actions are implemented in Player::DoMove.
+    Board temp(*gameBoard);
+    Piece* tempCaptured = mover->DoMove(startIndex, endIndex, &temp);
+    delete tempCaptured;
+    if (temp.isInCheck(side)) return false;
+
+    Piece* captured = mover->DoMove(startIndex, endIndex, gameBoard);
+    if (captured != nullptr){
+        opponent->getRidOfPiece(*captured);
+        delete captured;
+    }
+    promotePawn(endIndex, side, promotion);
+    return true;
 }
 
 void GameMaster::nextMove(){
-    if (!isPlaying || player1 == nullptr || player2 == nullptr){
-        return;
-    }
-    
+    if (!isPlaying || player1 == nullptr || player2 == nullptr) return;
+
+    const int side = turn % 2;
+    Player* currentPlayer = (side == 0) ? player1 : player2;
+    Player* nextPlayer = (side == 0) ? player2 : player1;
     string startSquare, endSquare;
-    string letters = "abcdefgh";
-    string numbers = "12345678";
-    bool isOnlyKing = true;
-    for(int k = 0; k<64; k++)
-    {   
-        
+    char promotion = 'q';
+    int startIndex = -1;
+    int endIndex = -1;
 
-        Piece *remaining = gameBoard->getBoard()[k]->getOccupant();
-        if(remaining != nullptr)
-        {
-            if(remaining->getName() != 'k' && remaining->getName() != 'K')
-            {
-                    isOnlyKing = false;
-                    break;
-            }
+    if (typeid(*currentPlayer) == typeid(HumanPlayer)){
+        if (!(cin >> startSquare >> endSquare)) return;
+        string remainder;
+        getline(cin, remainder);
+        istringstream extra(remainder);
+        char requested = 'q';
+        if (extra >> requested) promotion = requested;
+
+        if (startSquare.size() != 2 || endSquare.size() != 2 ||
+            startSquare[0] < 'a' || startSquare[0] > 'h' ||
+            endSquare[0] < 'a' || endSquare[0] > 'h' ||
+            startSquare[1] < '1' || startSquare[1] > '8' ||
+            endSquare[1] < '1' || endSquare[1] > '8') {
+            cout << "Invalid coordinates. Use files a-h and ranks 1-8." << endl;
+            return;
         }
-        
+
+        startIndex = (startSquare[1] - '1') * 8 + (startSquare[0] - 'a');
+        endIndex = (endSquare[1] - '1') * 8 + (endSquare[0] - 'a');
+    } else {
+        ComputerPlayer* bot = (side == 0) ? bot1 : bot2;
+        if (bot == nullptr) return;
+        Move botMove = bot->getMove(gameBoard, side);
+        if (botMove.start == nullptr || botMove.end == nullptr) return;
+        startIndex = botMove.start->getCoordinates();
+        endIndex = botMove.end->getCoordinates();
+        // Computer promotion defaults to a queen.
     }
-    if(isOnlyKing)
-    {
-        cout << "Stalemate!" << endl;
-        blackPoints += 0.5;
-        whitePoints += 0.5;
-        endGame();
+
+    if (!executeMove(startIndex, endIndex, side, promotion)) {
+        cout << "Illegal move. Please try again." << endl;
         return;
-        
     }
-    if (turn%2 == 0){
-        //Player 1 turn
-        if (typeid(*player1) == typeid(HumanPlayer)){
-            //Player 1 is human
-            cin >> startSquare;
-            cin >> endSquare;
 
-            if (startSquare.length() != 2 || endSquare.length() != 2){
-                //Wrong inputs for length
-                return;
-            } else if (letters.find(startSquare[0]) == string::npos || letters.find(endSquare[0]) == string::npos){
-                //Wrong format for letters
-                return;
-            } else if (numbers.find(startSquare[1]) == string::npos || numbers.find(endSquare[1]) == string::npos){
-                //Wrong format for number
-                return;
-            } else {
-                //The inputs are correct, process the move
-
-                //TODO, convert the input from "a1" to "0"           
-                int startX = startSquare[0] - 'a';
-                int startY = startSquare[1] - '1';
-                int endX = endSquare[0] - 'a';
-                int endY = endSquare[1] - '1';// Convert coordinates
-                
-                int startIndex = 8 * startY + startX;
-                int endIndex = 8 * endY + endX;// Convert coordinates to board indices
-
-                //TODO, check if there is a piece on the start square
-                Square* start = gameBoard->getBoard()[startIndex];
-                Square* end = gameBoard->getBoard()[endIndex];
-                
-                Piece* piece = start->getOccupant();
-                if (piece == nullptr){
-                    return;
-                }
-
-                //TODO, check the side of the piece
-                if (piece->getSide() != turn%2){ //0 is white, 1 is black
-                    return;
-                }
-                //Create Temporary Board
-                Board *temp = new Board(*gameBoard);
-               
-                //TODO, check if the destination is a valid move (using Scan and legalMoves)
-                piece->Scan(gameBoard);// Scan possible moves
-                bool movable = false;
-                Square **legalMoves = piece->getLegalMoves();
-                if (legalMoves != nullptr)
-                {
-                    int i = 0;
-                    while(legalMoves[i] != nullptr)
-                    {
-                        if (end == legalMoves[i])
-                        {
-                            Piece *tempDisplaced = player1->DoMove(startIndex, endIndex, temp);
-                            delete tempDisplaced;
-                            player1->scanForCheck(findKing(temp, 0), temp);
-                            if (player1->getIsChecked() == false)
-                            {
-                                movable = true;
-                            }
-                            break;
-                            
-                        }  
-                        
-                        i++;
-
-                        
-                    }
-                    
-                }
-                delete temp;
-                if (movable == true)
-                {
-                    Piece *displaced = player1->DoMove(startIndex, endIndex, gameBoard);
-                    if (displaced != nullptr)
-                    {
-                        player2->getRidOfPiece(*displaced);
-                        delete displaced;
-                    }
-                    turn += 1;
-                    drawBoard();
-                    if (checkMate(gameBoard, player2, 1))
-                    {
-                        whitePoints += 1;
-                        endGame();
-                    }    
-                }
-            
-                //TODO, Check whether the move leaves own King in check // in PROGRESS
-
-                //TODO, execute the move if everything passes
-        
-                //TODO, Update turn and redraw board
-            }
-        } else {
-            //Player 1 is computer
-            Move botMove = bot1->getMove(gameBoard, 0);
-            if (botMove.start == nullptr){
-                return;     
-            }
-            int startIndex = botMove.start->getCoordinates();
-            int endIndex = botMove.end->getCoordinates();
-            Piece *displaced = player1->DoMove(startIndex, endIndex, gameBoard);
-            if (displaced != nullptr)
-            {
-                player2->getRidOfPiece(*displaced);
-                delete displaced;
-            }
-            turn += 1;
-            drawBoard();
-            if (checkMate(gameBoard, player2, 1))
-            {
-                whitePoints += 1;
-                endGame();
-            }
-            
-            //TODO, call the computer scan, then execute the move (the move should always be valid due to the scan)
-        }
-    }
-    else{
-        //Player 2 turn
-        if (typeid(*player2) == typeid(HumanPlayer)){
-            //Player 2 is human
-            cin >> startSquare;
-            cin >> endSquare;
-
-            if (startSquare.length() != 2 || endSquare.length() != 2){
-                //Wrong inputs for length
-                return;
-            } else if (letters.find(startSquare[0]) == string::npos || letters.find(endSquare[0]) == string::npos){
-                //Wrong format for letters
-                return;
-            } else if (numbers.find(startSquare[1]) == string::npos || numbers.find(endSquare[1]) == string::npos){
-                //Wrong format for number
-                return;
-            } else {
-                //The inputs are correct, process the move
-
-                //TODO, convert the input from "a1" to "0"           
-                int startX = startSquare[0] - 'a';
-                int startY = startSquare[1] - '1';
-                int endX = endSquare[0] - 'a';
-                int endY = endSquare[1] - '1';// Convert coordinates
-                
-                int startIndex = 8 * startY + startX;
-                int endIndex = 8 * endY + endX;// Convert coordinates to board indices
-
-                //TODO, check if there is a piece on the start square
-                Square* start = gameBoard->getBoard()[startIndex];
-                Square* end = gameBoard->getBoard()[endIndex];
-                
-                Piece* piece = start->getOccupant();
-                if (piece == nullptr){
-                    return;
-                }
-
-                //TODO, check the side of the piece
-                if (piece->getSide() != turn%2){ //0 is white, 1 is black
-                    return;
-                }
-                //Create Temporary Board
-                Board *temp = new Board(*gameBoard);
-                //TODO, check if the destination is a valid move (using Scan and legalMoves)
-                piece->Scan(gameBoard);// Scan possible moves
-                bool movable = false;
-                Square **legalMoves = piece->getLegalMoves();
-                if (legalMoves != nullptr)
-                {
-                    int i = 0;
-                    while(legalMoves[i] != nullptr)
-                    {
-                        if (end == legalMoves[i])
-                        {
-                            Piece *tempDisplaced = player2->DoMove(startIndex, endIndex, temp);
-                            delete tempDisplaced;
-                            player2->scanForCheck(findKing(temp, 1), temp);
-                            if (player2->getIsChecked() == false)
-                            {
-                                movable = true;
-                            }
-                            break;
-                            
-                        }  
-                       
-                        i++;
-
-                        
-                    }
-                    
-                    
-                }
-                delete temp;
-                if (movable == true)
-                {
-                    Piece *displaced = player2->DoMove(startIndex, endIndex, gameBoard);
-                    if (displaced != nullptr)
-                    {
-                        player1->getRidOfPiece(*displaced);
-                        delete displaced;
-                    }
-                    turn += 1;
-                    drawBoard();
-                    if (checkMate(gameBoard, player1, 0))
-                    {
-                        blackPoints += 1;
-                        endGame();
-                    }    
-                }
-                
-            //TODO, just copy from player 1, adjust for sides
-        }
-    }
-        else {
-            //Player 2 is computer
-            Move botMove = bot2->getMove(gameBoard, 1);
-            if (botMove.start == nullptr)
-            { 
-                return; 
-            }
-            int startIndex = botMove.start->getCoordinates();
-            int endIndex = botMove.end->getCoordinates();
-            Piece *displaced = player2->DoMove(startIndex, endIndex, gameBoard);
-            if (displaced != nullptr)
-            {
-                player1->getRidOfPiece(*displaced);
-                delete displaced;
-            };
-            turn += 1;
-           // cout << "DEBUG: Computer move executed. Printing board..." << endl;
-
-            drawBoard();
-            //cout << "DEBUG: Computer move done." << endl;
-
-            if (checkMate(gameBoard, player1, 0))
-            {
-                blackPoints += 1;
-                endGame();
-            }
-            //TODO, same as player 1 computer
-        }
-    }
+    ++turn;
+    drawBoard();
+    if (gameBoard->isInCheck(0)) cout << "White is in check." << endl;
+    if (gameBoard->isInCheck(1)) cout << "Black is in check." << endl;
+    if (checkMate(gameBoard, nextPlayer, 1 - side)) endGame();
 }
 
-bool GameMaster::getIsPlaying()
-{
-    return(isPlaying);
+bool GameMaster::getIsPlaying(){
+    return isPlaying;
 }
 
-void GameMaster::Resign()
-{
-    if ((turn%2) == 0)
-    {
-         blackPoints += 1;
-         cout << "Black wins!" << endl;
-         endGame();
+void GameMaster::Resign(){
+    if (!isPlaying) {
+        cout << "No game is currently running." << endl;
+        return;
     }
-    else
-    {
-        whitePoints += 1;
-        cout << "White wins!" <<endl;
-        endGame();
+    if ((turn % 2) == 0) {
+        cout << "Black wins!" << endl;
+        blackScore += 1.0;
+    } else {
+        cout << "White wins!" << endl;
+        whiteScore += 1.0;
     }
+    endGame();
+}
+
+bool GameMaster::setupPlace(char pieceName, const string& coordinate){
+    if (isPlaying || coordinate.size() != 2 || coordinate[0] < 'a' || coordinate[0] > 'h' ||
+        coordinate[1] < '1' || coordinate[1] > '8') return false;
+    int x = coordinate[0] - 'a';
+    int y = coordinate[1] - '1';
+    int index = y * 8 + x;
+    int side = (pieceName >= 'A' && pieceName <= 'Z') ? 0 : 1;
+    char kind = static_cast<char>(tolower(static_cast<unsigned char>(pieceName)));
+    Piece* replacement = nullptr;
+    switch (kind) {
+        case 'k': replacement = new King(side, gameBoard->getBoard()[index]); break;
+        case 'q': replacement = new Queen(side, gameBoard->getBoard()[index]); break;
+        case 'r': replacement = new Rook(side, gameBoard->getBoard()[index]); break;
+        case 'b': replacement = new Bishop(side, gameBoard->getBoard()[index]); break;
+        case 'n': replacement = new Knight(side, gameBoard->getBoard()[index]); break;
+        case 'p':
+            if (y == 0 || y == 7) return false;
+            replacement = new Pawn(side, gameBoard->getBoard()[index]); break;
+        default: return false;
+    }
+    Piece* old = gameBoard->getBoard()[index]->getOccupant();
+    delete old;
+    gameBoard->getBoard()[index]->setOccupant(replacement);
+    drawBoard();
+    return true;
+}
+
+bool GameMaster::setupRemove(const string& coordinate){
+    if (isPlaying || coordinate.size() != 2 || coordinate[0] < 'a' || coordinate[0] > 'h' ||
+        coordinate[1] < '1' || coordinate[1] > '8') return false;
+    int index = (coordinate[1] - '1') * 8 + (coordinate[0] - 'a');
+    Piece* old = gameBoard->getBoard()[index]->getOccupant();
+    delete old;
+    gameBoard->getBoard()[index]->setOccupant(nullptr);
+    drawBoard();
+    return true;
+}
+
+bool GameMaster::setupSetTurn(const string& colour){
+    if (isPlaying) return false;
+    if (colour == "white") turn = 0;
+    else if (colour == "black") turn = 1;
+    else return false;
+    return true;
+}
+
+bool GameMaster::setupValid() const{
+    int whiteKings = 0, blackKings = 0;
+    for (int i = 0; i < 64; ++i) {
+        Piece* piece = gameBoard->getBoard()[i]->getOccupant();
+        if (piece == nullptr) continue;
+        char name = piece->getName();
+        if (name == 'K') ++whiteKings;
+        if (name == 'k') ++blackKings;
+        if ((name == 'P' || name == 'p') &&
+            (gameBoard->getBoard()[i]->getPosY() == 0 || gameBoard->getBoard()[i]->getPosY() == 7)) return false;
+    }
+    return whiteKings == 1 && blackKings == 1 && !gameBoard->isInCheck(0) && !gameBoard->isInCheck(1);
+}
+
+void GameMaster::printScore() const{
+    cout << "Final Score:" << endl;
+    cout << "White: " << whiteScore << endl;
+    cout << "Black: " << blackScore << endl;
+}
+
+bool GameMaster::isInSetup() const { return !isPlaying; }
+void GameMaster::finishSetup() { customSetup = true; }
+bool GameMaster::isCurrentTurnHuman() const {
+    Player* current = (turn % 2 == 0) ? player1 : player2;
+    return current != nullptr && typeid(*current) == typeid(HumanPlayer);
 }
