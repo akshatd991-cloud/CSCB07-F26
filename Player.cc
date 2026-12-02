@@ -70,11 +70,15 @@ bool Player::scanForCheck(Piece *king, Board *board)
 }
 
 //Get rid of a piece from our piece array
-void Player::getRidOffPiece(Piece& piece)
+void Player::getRidOfPiece(Piece& piece)
 {
     if (pieces == nullptr)
     {
         return;
+    }
+    if(piece == nullptr)
+    {
+      return;
     }
 
     for (int i = 0; pieces[i]!= nullptr; i++)
