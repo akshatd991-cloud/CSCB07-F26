@@ -228,7 +228,7 @@ Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, 
                         getPieces(temp2, side, newMine);
                         getPieces(temp2, 1-side, newEnemy);
                         
-                        bool testM = scanForCheck(newMine[0]);
+                        bool testM = scanForCheck(newMine[0], temp2);
                         if (testM == false)
                         {       
                                 
