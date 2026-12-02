@@ -255,7 +255,7 @@ Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, 
 }
 
 
-Move ComputerPlayer::BotMove(Board *gameBoard, int side, int difficulty)
+Move ComputerPlayer::getMove(Board *gameBoard, int side)
 {
         Piece *newMine[17];
         Piece *newEnemy[17];
