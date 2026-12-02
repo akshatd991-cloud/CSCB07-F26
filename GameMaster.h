@@ -5,6 +5,7 @@
 #include "Player.h"
 #include "ComPlayer.h"
 #include "HumanPlayer.h"
+#include <string>
 
 class GameMaster{
     Board *gameBoard;
