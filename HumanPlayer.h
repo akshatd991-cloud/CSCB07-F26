@@ -6,7 +6,7 @@ class Board;
 
 class HumanPlayer : public Player {
 public:
-    HumanPlayer(int side, Board *board) : Player(side, board) {}
+    HumanPlayer(int side, Board *board);
 };
 
 #endif
