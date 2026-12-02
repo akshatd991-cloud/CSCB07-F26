@@ -13,17 +13,18 @@ Player::Player(int side, Board *board) : side{side}
       for(int i = 0; i<64; i++)
       {
           Piece *piece =board->getBoard()[i]->getOccupant();
-          if(piece->getSide() == side)
+          if(piece != nullptr && piece->getSide() == side)
           {
               if(piece->getName() == 'k' || piece->getName() == 'K')
               {
                   pieces[0] = piece;
               }
-              else(if n<16)
+              else if (n < 16)
               {
                 pieces[n] = piece;
+                n++;
               }
-              n++;
+              
           }
           
           
@@ -76,11 +77,7 @@ void Player::getRidOfPiece(Piece& piece)
     {
         return;
     }
-    if(piece == nullptr)
-    {
-      return;
-    }
-
+    
     for (int i = 0; pieces[i]!= nullptr; i++)
     {
       
@@ -98,25 +95,14 @@ void Player::getRidOfPiece(Piece& piece)
 
 Piece *Player::DoMove(int startIdx, int endIdx, Board *boardM)
 {
-        Board *temp = new Board(boardM); 
+        
         Square *start = temp->getBoard()[startIdx];
         Square *end = temp->getBoard()[endIdx];
         Piece *curr = start->getOccupant();
-        Piece *temp = end->getOccupant();
-        if (end->getOccupant() == nullptr)
-        {
-              end->setOccupant(curr);
-             
-        }
-        else
-        {
-                 
-                end ->setOccupant(curr);
-                
-                
-        }
+        Piece *displaced = end->getOccupant();
         start->setOccupant(nullptr);
-        return(temp);
+        end->setOccupant(curr);
+        return(displaced);
   
 }
 
