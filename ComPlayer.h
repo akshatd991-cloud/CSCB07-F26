@@ -18,9 +18,10 @@ class ComputerPlayer: public Player{
     Piece **getPieces(Board *board, int side, Piece **pieces);   
     Move getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces);
     int miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe);
-
+    int makeMove(int startIdx, int endIdx, Board *boardM);
+    Move BotMove(Board *gameBoard, int side, int difficulty);
     public:
-        ComputerPlayer(int difficulty, int side);
+        ComputerPlayer(int difficulty, int side, Board *board);
         Move getMove(Board *board, int side);
 };
 
