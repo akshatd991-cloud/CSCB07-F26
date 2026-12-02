@@ -388,7 +388,7 @@ void GameMaster::Resign()
     }
     else
     {
-        cout << "White wins!" <<endl
+        cout << "White wins!" <<endl;
         endgame();
     }
 }
