@@ -360,7 +360,11 @@ void GameMaster::nextMove(){
                 delete displaced;
             };
             turn += 1;
+            cout << "DEBUG: Computer move executed. Printing board..." << endl;
+
             drawBoard();
+            cout << "DEBUG: Computer move done." << endl;
+
             if (checkMate(gameBoard, player1, 0))
             {
                 endGame();
