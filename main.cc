@@ -79,5 +79,8 @@ int main(){
                 cout << "Wrong command, please enter again" << endl;
         }
     }
+    cout << "Final Score:" << endl;
+    cout << "White: "<< gm->whitePoints << endl;
+    cout << "Black: "<< gm->blackPoints << endl;
     delete gm;
 }
