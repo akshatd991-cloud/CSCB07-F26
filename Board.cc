@@ -4,8 +4,10 @@
 #include <utility>
 #include <string>
 #include <unordered_map>
+#include <cstdlib>
+#include <algorithm>
 
-Board::Board(): boardArr{new Square*[64]}
+Board::Board(): boardArr{new Square*[64]}, lastMoveFrom{-1}, lastMoveTo{-1}, lastMoveWasPawn{false}, lastMoveSide{-1}
 {
     for (int i = 0; i < 8; ++i){
         for (int j = 0; j < 8; ++j){
@@ -14,7 +16,7 @@ Board::Board(): boardArr{new Square*[64]}
     }
 }
 
-Board::Board(const Board &other): boardArr{new Square*[64]} {
+Board::Board(const Board &other): boardArr{new Square*[64]}, lastMoveFrom{other.lastMoveFrom}, lastMoveTo{other.lastMoveTo}, lastMoveWasPawn{other.lastMoveWasPawn}, lastMoveSide{other.lastMoveSide} {
     for (int i = 0; i < 64; ++i){
         boardArr[i] = new Square(*other.boardArr[i]); // copy Square pos
         
@@ -25,8 +27,12 @@ Board::Board(const Board &other): boardArr{new Square*[64]} {
     }
 }
 
-Board::Board(Board &&other): boardArr{other.boardArr} {
+Board::Board(Board &&other): boardArr{other.boardArr}, lastMoveFrom{other.lastMoveFrom}, lastMoveTo{other.lastMoveTo}, lastMoveWasPawn{other.lastMoveWasPawn}, lastMoveSide{other.lastMoveSide} {
     other.boardArr = nullptr;
+    other.lastMoveFrom = -1;
+    other.lastMoveTo = -1;
+    other.lastMoveWasPawn = false;
+    other.lastMoveSide = -1;
 }
 
 Board &Board::operator=(const Board &other){
@@ -56,7 +62,10 @@ Board &Board::operator=(const Board &other){
     }
     
     boardArr = newBoard;
-    
+    lastMoveFrom = other.lastMoveFrom;
+    lastMoveTo = other.lastMoveTo;
+    lastMoveWasPawn = other.lastMoveWasPawn;
+    lastMoveSide = other.lastMoveSide;
 
     return *this;
 }
@@ -74,6 +83,14 @@ Board &Board::operator=(Board &&other){
 
     boardArr = other.boardArr;
     other.boardArr = nullptr;
+    lastMoveFrom = other.lastMoveFrom;
+    lastMoveTo = other.lastMoveTo;
+    lastMoveWasPawn = other.lastMoveWasPawn;
+    lastMoveSide = other.lastMoveSide;
+    other.lastMoveFrom = -1;
+    other.lastMoveTo = -1;
+    other.lastMoveWasPawn = false;
+    other.lastMoveSide = -1;
 
     return *this;
 }
@@ -112,8 +129,20 @@ Square** Board::getBoard() const{
     return boardArr;
 }
 
+void Board::clearPosition(){
+    clearBoard();
+    lastMoveFrom = -1;
+    lastMoveTo = -1;
+    lastMoveWasPawn = false;
+    lastMoveSide = -1;
+}
+
 void Board::setupBoard(){ //Setup a classic chess board
     clearBoard();
+    lastMoveFrom = -1;
+    lastMoveTo = -1;
+    lastMoveWasPawn = false;
+    lastMoveSide = -1;
     
     const std::unordered_map<int, char> board = {
         {0, 'R'},
@@ -176,18 +205,86 @@ void Board::setupBoard(){ //Setup a classic chess board
 
 }
 
-bool Board::isCheck(){
+Square* Board::findKing(int side){
     for (int i = 0; i < 64; ++i){
-
         Piece* piece = boardArr[i]->getOccupant();
-
-        if (piece != nullptr && piece->getIsChecked()){
-            return true;
+        if (piece != nullptr && piece->getSide() == side &&
+            (piece->getName() == 'K' || piece->getName() == 'k')){
+            return boardArr[i];
         }
     }
+    return nullptr;
+}
 
+bool Board::isSquareAttacked(Square* square, int attackingSide){
+    if (square == nullptr || boardArr == nullptr) return false;
+    const int tx = square->getPosX();
+    const int ty = square->getPosY();
+
+    for (int i = 0; i < 64; ++i){
+        Piece* piece = boardArr[i]->getOccupant();
+        if (piece == nullptr || piece->getSide() != attackingSide) continue;
+        const int x = boardArr[i]->getPosX();
+        const int y = boardArr[i]->getPosY();
+        const int dx = tx - x;
+        const int dy = ty - y;
+        const char name = piece->getName();
+
+        // Pawns attack diagonally; their forward movement is not an attack.
+        if (name == 'P' || name == 'p'){
+            const int direction = (attackingSide == 0) ? 1 : -1;
+            if (std::abs(dx) == 1 && dy == direction) return true;
+        } else if (name == 'N' || name == 'n'){
+            if ((std::abs(dx) == 1 && std::abs(dy) == 2) ||
+                (std::abs(dx) == 2 && std::abs(dy) == 1)) return true;
+        } else if (name == 'K' || name == 'k'){
+            if (std::max(std::abs(dx), std::abs(dy)) == 1) return true;
+        } else {
+            const bool diagonal = std::abs(dx) == std::abs(dy) && dx != 0;
+            const bool straight = (dx == 0) != (dy == 0);
+            const bool canDiagonal = (name == 'B' || name == 'b' || name == 'Q' || name == 'q');
+            const bool canStraight = (name == 'R' || name == 'r' || name == 'Q' || name == 'q');
+            if ((diagonal && canDiagonal) || (straight && canStraight)){
+                const int stepX = (dx == 0) ? 0 : (dx > 0 ? 1 : -1);
+                const int stepY = (dy == 0) ? 0 : (dy > 0 ? 1 : -1);
+                int cx = x + stepX;
+                int cy = y + stepY;
+                bool blocked = false;
+                while (cx != tx || cy != ty){
+                    if (boardArr[cy * 8 + cx]->getOccupant() != nullptr){
+                        blocked = true;
+                        break;
+                    }
+                    cx += stepX;
+                    cy += stepY;
+                }
+                if (!blocked) return true;
+            }
+        }
+    }
     return false;
 }
+
+bool Board::isInCheck(int side){
+    Square* king = findKing(side);
+    return king != nullptr && isSquareAttacked(king, 1 - side);
+}
+
+bool Board::isCheck(){
+    return isInCheck(0) || isInCheck(1);
+}
+
+void Board::recordMove(int from, int to, bool wasPawn, int side){
+    lastMoveFrom = from;
+    lastMoveTo = to;
+    lastMoveWasPawn = wasPawn;
+    lastMoveSide = side;
+}
+
+int Board::getLastMoveFrom() const { return lastMoveFrom; }
+int Board::getLastMoveTo() const { return lastMoveTo; }
+bool Board::getLastMoveWasPawn() const { return lastMoveWasPawn; }
+int Board::getLastMoveSide() const { return lastMoveSide; }
 
 std::ostream& operator<<(std::ostream& out, const Board& board){
     Square** arr = board.getBoard();
