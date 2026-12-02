@@ -52,10 +52,10 @@ bool GameMaster::hasLegal(Board *board, Player *player, int side)
                 for(int j = 0; moves[j] != nullptr; j++)
                 {
                     Board *temp = new Board(*board);
-                    Piece *tempDisplaced = piece->DoMove(i, moves[j]->getCoordinates(), temp);
+                    Piece *tempDisplaced = player->DoMove(i, moves[j]->getCoordinates(), temp);
                     delete tempDisplaced;
-                    piece->scanForCheck(findKing(temp, side), temp);
-                    bool noEscape = piece->getIsChecked();
+                    player->scanForCheck(findKing(temp, side), temp);
+                    bool noEscape = player->getIsChecked();
                     delete temp;
                     if (noEscape == false) 
                     {
@@ -71,7 +71,7 @@ bool GameMaster::hasLegal(Board *board, Player *player, int side)
 
 
 bool GameMaster::checkMate(Board *board, Player *next, int nextSide){
-    bool inCheck = next->scanForCheck(findKing(board, nextSide), b);
+    bool inCheck = next->scanForCheck(findKing(board, nextSide), board);
     
     string moverName = (nextSide == 0) ? "Black" : "White";
     if (hasLegal(board, next, nextSide) == false)
@@ -215,7 +215,7 @@ void GameMaster::nextMove(){
                     }
                     turn += 1;
                     drawBoard();
-                    if (checkMate(gameBoard, player0, 1))
+                    if (checkMate(gameBoard, player2, 1))
                     {
                         endGame();
                     }    
@@ -229,7 +229,7 @@ void GameMaster::nextMove(){
             }
         } else {
             //Player 1 is computer
-            Move botMove = bot1->BotMove(gameBoard);
+            Move botMove = bot1->getMove(gameBoard, 0);
             if (botMove.start == nullptr){
                 return;     
             }
@@ -243,7 +243,7 @@ void GameMaster::nextMove(){
             }
             turn += 1;
             drawBoard();
-            if (checkMate(gameBoard, player0, 1))
+            if (checkMate(gameBoard, player2, 1))
             {
                 endGame();
             }
