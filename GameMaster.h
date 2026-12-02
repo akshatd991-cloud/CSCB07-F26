@@ -25,6 +25,7 @@ class GameMaster{
         void startGame(std::string p1, std::string p2);
         void endGame();
         void nextMove();
+        bool getIsPlaying();
 };
 
 #endif
