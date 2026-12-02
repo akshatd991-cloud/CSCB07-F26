@@ -96,8 +96,8 @@ void Player::getRidOfPiece(Piece& piece)
 Piece *Player::DoMove(int startIdx, int endIdx, Board *boardM)
 {
         
-        Square *start = temp->getBoard()[startIdx];
-        Square *end = temp->getBoard()[endIdx];
+        Square *start = boardM->getBoard()[startIdx];
+        Square *end = boardM->getBoard()[endIdx];
         Piece *curr = start->getOccupant();
         Piece *displaced = end->getOccupant();
         start->setOccupant(nullptr);
@@ -106,7 +106,7 @@ Piece *Player::DoMove(int startIdx, int endIdx, Board *boardM)
   
 }
 
-bool Player::getIsChecked()
+bool Player::getIsChecked() const
 {
     return(isChecked());
 }
