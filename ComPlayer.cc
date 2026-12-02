@@ -131,7 +131,7 @@ int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece
                                 getPieces(temp2, side, newMine);
                                 getPieces(temp2, 1 - side, newEnemy);
                                 
-                                bool testM = scanForCheck(newMine[0]); //Scan for check takes piece pointer 
+                                bool testM = scanForCheck(newMine[0], temp2); //Scan for check takes piece pointer 
                                 if (testM == false )
                                 {       
                                   
@@ -169,7 +169,7 @@ int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece
          if (movesAvailable == false)
          {
                    int mateScore = 0;
-                   if (scanForCheck(mypieces[0]) == true)
+                   if (scanForCheck(mypieces[0], tempBoard) == true)
                    {
                        isMe ? (mateScore = -1000000 - depth * 10) : (mateScore = 1000000 + depth * 10);
                    }
