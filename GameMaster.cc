@@ -188,6 +188,32 @@ void GameMaster::nextMove(){
     int startIndex = -1;
     int endIndex = -1;
 
+    bool isOnlyKing = true;
+    for(int k = 0; k<64; k++)
+    {   
+
+
+        Piece *remaining = gameBoard->getBoard()[k]->getOccupant();
+        if(remaining != nullptr)
+        {
+            if(remaining->getName() != 'k' && remaining->getName() != 'K')
+            {
+                    isOnlyKing = false;
+                    break;
+            }
+        }
+
+    }
+    if(isOnlyKing)
+    {
+        cout << "Stalemate!" << endl;
+        blackPoints += 0.5;
+        whitePoints += 0.5;
+        endGame();
+        return;
+
+    }
+
     if (typeid(*currentPlayer) == typeid(HumanPlayer)){
         if (!(cin >> startSquare >> endSquare)) return;
         string remainder;
