@@ -7,8 +7,7 @@
 #include <cstdlib>
 #include <algorithm>
 
-Board::Board(): boardArr{new Square*[64]}, lastMoveFrom{-1}, lastMoveTo{-1}, lastMoveWasPawn{false}, lastMoveSide{-1}
-{
+Board::Board(): boardArr{new Square*[64]}, lastMoveFrom{-1}, lastMoveTo{-1}, lastMoveWasPawn{false}, lastMoveSide{-1}{
     for (int i = 0; i < 8; ++i){
         for (int j = 0; j < 8; ++j){
             boardArr[8*i + j] = new Square(j, i);
