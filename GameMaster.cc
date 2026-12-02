@@ -81,6 +81,8 @@ bool GameMaster::checkMate(Board *board, Player *next, int nextSide){
             cout << "Checkmate! " << moverName << " wins!" << endl;
         } else {
             cout << "Stalemate!" << endl;
+            blackPoints += 0.5;
+            whitePoints += 0.5;
         }
         return true;
     }
@@ -152,6 +154,8 @@ void GameMaster::nextMove(){
     if(isOnlyKing)
     {
         cout << "Stalemate!" << endl;
+        blackPoints += 0.5;
+        whitePoints += 0.5;
         endGame();
         return;
         
