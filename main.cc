@@ -44,10 +44,12 @@ int main(){
                 cin >> p1;
                 cin >> p2;
                 gm->startGame(p1, p2);
-                cout<< "Game starting" << endl;
+                gm->drawBoard();          // show the starting board (the spec shows it when a game starts)
+
+                
                 break;
             case Commands::Move:
-                cout << "Move" << endl;
+                gm->nextMove();
                 break;
             case Commands::Setup:
                 cout << "entering setup" << endl;
@@ -59,4 +61,5 @@ int main(){
                 cout << "Wrong command, please enter again" << endl;
         }
     }
+    delete gm;
 }
