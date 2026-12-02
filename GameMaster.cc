@@ -8,7 +8,7 @@
 using namespace std;
 
 GameMaster::GameMaster(): 
-    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, bot1{nullptr}, bot2{nullptr}{}
+    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, bot1{nullptr}, bot2{nullptr}, whitePoints{0}, blackPoints{0}{}
 
 GameMaster::~GameMaster(){
     delete player1;
@@ -218,6 +218,7 @@ void GameMaster::nextMove(){
                     drawBoard();
                     if (checkMate(gameBoard, player2, 1))
                     {
+                        whitePoints += 1;
                         endGame();
                     }    
                 }
@@ -246,6 +247,7 @@ void GameMaster::nextMove(){
             drawBoard();
             if (checkMate(gameBoard, player2, 1))
             {
+                whitePoints += 1;
                 endGame();
             }
             
@@ -337,6 +339,7 @@ void GameMaster::nextMove(){
                     drawBoard();
                     if (checkMate(gameBoard, player1, 0))
                     {
+                        blackPoints += 1;
                         endGame();
                     }    
                 }
@@ -360,13 +363,14 @@ void GameMaster::nextMove(){
                 delete displaced;
             };
             turn += 1;
-            cout << "DEBUG: Computer move executed. Printing board..." << endl;
+           // cout << "DEBUG: Computer move executed. Printing board..." << endl;
 
             drawBoard();
-            cout << "DEBUG: Computer move done." << endl;
+            //cout << "DEBUG: Computer move done." << endl;
 
             if (checkMate(gameBoard, player1, 0))
             {
+                blackPoints += 1;
                 endGame();
             }
             //TODO, same as player 1 computer
