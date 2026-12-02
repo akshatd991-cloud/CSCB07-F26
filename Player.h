@@ -5,12 +5,14 @@
 class Player{
     Piece **pieces;
     bool isChecked;
-    
+    int side;
 
     public:
-        Player();
+        Player(int side, Board *board);
+        ~Player();
+        
         void scanForCheck(); //Change this it should return  a bool and take a board as input
-        void deletePiece(Piece& piece);
+        void getRidOfPiece(Piece& piece);
         bool getIsChecked() const;
 };
 
