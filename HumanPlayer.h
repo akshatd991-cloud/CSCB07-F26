@@ -3,5 +3,9 @@
 #include "Player.h"
 
 class HumanPlayer: public Player{};
+public:
+    HumanPlayer(int side, Board *board) : Player(side, board) {}
+};
+
 
 #endif
