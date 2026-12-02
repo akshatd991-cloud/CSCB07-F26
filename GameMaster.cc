@@ -8,7 +8,7 @@
 using namespace std;
 
 GameMaster::GameMaster(): 
-    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, Bot1{nullptr}, Bot2{nullptr}{}
+    gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}, bot1{nullptr}, bot2{nullptr}{}
 
 GameMaster::~GameMaster(){
     delete player1;
@@ -30,13 +30,63 @@ GameMaster::Piece *findKing(Board *board, int side)
 }
 
 
+
 void GameMaster::drawBoard(){
     cout << gameBoard << endl;
 }
-
-bool GameMaster::checkMate(){
-    return false; //Temporary
+bool GameMaster::hasLegal(Board *board, Player *player, int side)
+{
+    for (int i = 0; i < 64; i++)
+    {
+        Piece *piece = board->getBoard()[i]->getOccupant();
+        if (piece == nullptr)
+        {
+            continue;
+        }
+        if (piece->getSide() == side)
+        {
+            piece->Scan(board);
+            Square **moves = piece->getLegalMoves();
+            if(moves != nullptr)
+            {
+                for(int j = 0; moves[j] != nullptr; j++)
+                {
+                    Board *temp = new Board(*board);
+                    Piece *tempDisplaced = piece->DoMove(i, moves[j]->getCoordinates(), temp);
+                    delete tempDisplaced;
+                    piece->scanForCheck(findKing(temp, side), temp);
+                    bool noEscape = piece->getIsChecked();
+                    delete temp;
+                    if (noEscape == false) 
+                    {
+                        return true;
+                    }
+                }
+            }
+            
+        }
+    }
+    return false;
 }
+
+
+bool GameMaster::checkMate(Board *board, Player *next, int nextSide){
+    bool inCheck = next->scanForCheck(findKing(board, nextSide), b);
+    
+    string moverName = (nextSide == 0) ? "Black" : "White";
+    if (hasLegal(board, next, nextSide) == false)
+    {
+        if (inCheck){
+            cout << "Checkmate! " << moverName << " wins!" << endl;
+        } else {
+            cout << "Stalemate!" << endl;
+        }
+        return true;
+    }
+    return false;
+}
+
+
 
 void GameMaster::startGame(std::string p1, std::string p2){
     gameBoard->setupBoard();
@@ -52,8 +102,8 @@ void GameMaster::startGame(std::string p1, std::string p2){
     if (p2 == "human"){
         player2 = new HumanPlayer(1, gameBoard);
     } else {
-        int botDiff = p2[8] - '1';
-        bot2 = new ComputerPlayer(botDiff, 0, gameBoard);
+        int botDiff = p2[8] - '0';
+        bot2 = new ComputerPlayer(botDiff, 1, gameBoard);
         player2 = bot2;
     }
 
@@ -125,9 +175,9 @@ void GameMaster::nextMove(){
                 }
                 //Create Temporary Board
                 Board *temp = new Board(*gameBoard);
-                Square **tempArr;
+               
                 //TODO, check if the destination is a valid move (using Scan and legalMoves)
-                piece->Scan(temp);// Scan possible moves
+                piece->Scan(gameBoard);// Scan possible moves
                 bool movable = false;
                 Square **legalMoves = piece->getLegalMoves();
                 if (legalMoves != nullptr)
@@ -165,6 +215,10 @@ void GameMaster::nextMove(){
                     }
                     turn += 1;
                     drawBoard();
+                    if (checkMate(gameBoard, player0, 1))
+                    {
+                        endGame();
+                    }    
                 }
             
                 //TODO, Check whether the move leaves own King in check // in PROGRESS
@@ -189,6 +243,10 @@ void GameMaster::nextMove(){
             }
             turn += 1;
             drawBoard();
+            if (checkMate(gameBoard, player0, 1))
+            {
+                endGame();
+            }
             
             //TODO, call the computer scan, then execute the move (the move should always be valid due to the scan)
         }
@@ -258,7 +316,7 @@ void GameMaster::nextMove(){
                             
                         }  
                        
-                        i++
+                        i++;
 
                         
                     }
@@ -276,14 +334,24 @@ void GameMaster::nextMove(){
                     }
                     turn += 1;
                     drawBoard();
+                    if (checkMate(gameBoard, player1, 0))
+                    {
+                        endGame();
+                    }    
                 }
                 
             //TODO, just copy from player 1, adjust for sides
-        } else {
+        }
+    }
+        else {
             //Player 2 is computer
             Move botMove = bot2->getMove(gameBoard, 1);
-            startIndex = botMove.start->getCoordinates();
-            endIndex = botMove.end->getCoordinates();
+            if (botMove.start == nullptr)
+            { 
+                return; 
+            }
+            int startIndex = botMove.start->getCoordinates();
+            int endIndex = botMove.end->getCoordinates();
             Piece *displaced = player2->DoMove(startIndex, endIndex, gameBoard);
             if (displaced != nullptr)
             {
@@ -292,6 +360,10 @@ void GameMaster::nextMove(){
             };
             turn += 1;
             drawBoard();
+            if (checkMate(gameBoard, player1, 0))
+            {
+                endGame();
+            }
             //TODO, same as player 1 computer
         }
     }
