@@ -378,3 +378,17 @@ bool GameMaster::getIsPlaying()
 {
     return(isPlaying);
 }
+
+void GameMaster::Resign()
+{
+    if ((turn%2) == 0)
+    {
+         cout << "Black wins!" << endl;
+         endgame();
+    }
+    else
+    {
+        cout << "White wins!" <<endl
+        endgame();
+    }
+}
