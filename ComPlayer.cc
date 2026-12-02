@@ -233,6 +233,10 @@ Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, 
                         {       
                                 
                                 int score = miniMax(temp2, depth-1, newEnemy, newMine, botVal, 0, false);
+                                if (scanForCheck(newEnemy[0], temp2)) 
+                                {
+                                            score += 10;                         
+                                }    
                                 if (score >= bestScore)
                                 {
                                         bestScore =score;
