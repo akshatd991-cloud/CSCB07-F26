@@ -17,7 +17,13 @@ Piece *Square::getOccupant() const{
 }
 
 void Square::setOccupant(Piece* piece){
-    occupant = piece; //Square doesn't decide if they can eat. It is only responsible for saving the current chess piece pointer.
+    occupant = piece;
+    if (piece != nullptr)
+    {
+        piece->setPos(this);
+    }
+        
+        //Square doesn't decide if they can eat. It is only responsible for saving the current chess piece pointer.
 }
 
 int Square::getCoordinates() const{
