@@ -26,6 +26,7 @@ class GameMaster{
         void endGame();
         void nextMove();
         bool getIsPlaying();
+        void resign();
 };
 
 #endif
