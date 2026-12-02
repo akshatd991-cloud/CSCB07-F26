@@ -1,5 +1,6 @@
-g#include "Board.h"
+#include "Board.h"
 #include "Piece.h"
+#include "Square.h"
 #include <utility>
 #include <string>
 #include <unordered_map>
