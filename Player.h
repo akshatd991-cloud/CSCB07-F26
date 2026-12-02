@@ -9,7 +9,7 @@ class Player{
 
     public:
         Player(int side, Board *board);
-        ~Player();
+        virtual ~Player();
         
         bool scanForCheck(Piece *king, Board *board); 
         void getRidOfPiece(Piece& piece);
