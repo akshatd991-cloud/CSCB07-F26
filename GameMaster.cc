@@ -373,3 +373,8 @@ void GameMaster::nextMove(){
         }
     }
 }
+
+bool GameMaster::getIsPlaying()
+{
+    return(isPlaying);
+}
