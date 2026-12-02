@@ -6,11 +6,9 @@
 #include "ComPlayer.h"
 #include <vector>
 #include <iterator>
+#include <random>
 
-
-//Add constructor
 ComputerPlayer::ComputerPlayer(int difficulty, int side, Board *board): Player(side, board), difficulty{difficulty} {}
-//Minmax algorithm
 
 
 int ComputerPlayer::indexSq(Board *board, Square *sq)
@@ -187,7 +185,9 @@ int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece
 Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces)
 {        
        
-        
+        std::random_device rd;                              
+        std::mt19937 generator(rd());                             
+        std::uniform_int_distribution<int> distro(0, 1);  //Gets a random number between 0, 1 needed when a lot of moves have equal weight
         int bestScore = -10000000;
        
         Square *startSq = nullptr;
@@ -237,12 +237,20 @@ Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, 
                                 {
                                             score += 10;                         
                                 }    
-                                if (score >= bestScore)
+                                if (score > bestScore)
                                 {
                                         bestScore =score;
                                         startSq = tempBoard->getBoard()[startIdx];
                                         endSq = legalMoves[j];
                                        
+                                }
+                                else if(score == bestScore)
+                                {
+                                        if (distro(generator) == 0)
+                                        {
+                                                startSq = tempBoard->getBoard()[startIdx];
+                                                endSq = legalMoves[j];
+                                        }       
                                 }
                         }
                         j++;
