@@ -133,6 +133,26 @@ void GameMaster::nextMove(){
     string startSquare, endSquare;
     string letters = "abcdefgh";
     string numbers = "12345678";
+    bool isOnlyKing = true;
+    for(int k = 0; k<64; k++)
+    {   
+        
+
+        Piece *remaining = gameBoard->getBoard()[k]->getOccupant();
+        if(remaining->getName() != 'k' && remaining->getName() != 'K')
+        {
+                isOnlyKing = false;
+                break;
+        }
+        
+    }
+    if(isOnlyKing)
+    {
+        cout << "Stalemate!" << endl;
+        endGame();
+        return;
+        
+    }
     if (turn%2 == 0){
         //Player 1 turn
         if (typeid(*player1) == typeid(HumanPlayer)){
