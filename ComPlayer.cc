@@ -9,7 +9,7 @@
 
 
 //Add constructor
-ComputerPlayer::ComputerPlayer(int difficulty): difficulty{difficulty} {}
+ComputerPlayer::ComputerPlayer(int difficulty int side): Player(side), difficulty{difficulty} {}
 //Minmax algorithm
 struct Move
         {
