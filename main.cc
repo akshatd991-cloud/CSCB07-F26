@@ -1,86 +1,127 @@
 #include <iostream>
+#include <sstream>
+#include <cctype>
 #include <string>
-#include <unordered_map>
-#include "Piece.h"
-#include "Board.h"
-#include "Square.h"
 #include "GameMaster.h"
 
 using namespace std;
 
-//I found this technique online, adapt a string into an enum to use switch
-//and get a cleaner code than chained if statements
-enum class Commands{
-    Game,
-    Move,
-    Setup,
-    Resign,
-    Unknown
-};
-
-Commands strToCommand(const string& input){
-    const unordered_map<string, Commands> conversion = {
-        {"game", Commands::Game},
-        {"move", Commands::Move},
-        {"setup", Commands::Setup},
-        {"resign", Commands::Resign}
-    };
-
-    return (conversion.contains(input)) ? conversion.at(input) : Commands::Unknown;
+static bool validPlayerName(const string& name) {
+    return name == "human" || name == "computer1" || name == "computer2" ||
+           name == "computer3" || name == "computer4";
 }
 
-int main(){
-    GameMaster* gm = new GameMaster;
-    string command;
-    string p1, p2;
-    int state = 0; //0, in menu - 1, in game - 2, in setup 
+int main() {
+    GameMaster gm;
+    string line;
 
-    while (true){
-        cin >> command;
-        if (cin.fail() || command == "quit") break;
+    while (getline(cin, line)) {
+        istringstream input(line);
+        string command;
+        if (!(input >> command)) continue;
+        if (command == "quit") break;
 
-        switch (strToCommand(command)){
-            case Commands::Game:
-                cin >> p1;
-                cin >> p2;
-                gm->startGame(p1, p2);
-                gm->drawBoard();          // show the starting board (the spec shows it when a game starts)
-
-                
-                break;
-            case Commands::Move:
-                if (p1 != "human" && p2 != "human") 
-                {
-                    while (gm->getIsPlaying())
-                    {
-                        gm->nextMove();
+        if (command == "game") {
+            string white, black, extra;
+            if (!(input >> white >> black) || (input >> extra)) {
+                cout << "Usage: game white-player black-player" << endl;
+                continue;
+            }
+            if (!validPlayerName(white) || !validPlayerName(black)) {
+                cout << "Invalid player type. Use human or computer1-4." << endl;
+                continue;
+            }
+            gm.startGame(white, black);
+            if (gm.getIsPlaying()) gm.drawBoard();
+        } else if (command == "move") {
+            if (!gm.getIsPlaying()) {
+                cout << "No game is currently running." << endl;
+                continue;
+            }
+            // Move coordinates are consumed by GameMaster from this line's remainder.
+            // Put the remainder back into the input stream for nextMove().
+            string rest;
+            getline(input, rest);
+            if (!rest.empty()) {
+                istringstream moveInput(rest);
+                string from, to;
+                char promotion = 'q';
+                string extra;
+                if (!(moveInput >> from >> to)) {
+                    cout << "Usage: move e2 e4 [Q|R|B|N]" << endl;
+                    continue;
+                }
+                if (moveInput >> promotion) {
+                    char lower = static_cast<char>(tolower(static_cast<unsigned char>(promotion)));
+                    if (lower != 'q' && lower != 'r' && lower != 'b' && lower != 'n') {
+                        cout << "Promotion must be Q, R, B, or N." << endl;
+                        continue;
+                    }
+                    if (moveInput >> extra) {
+                        cout << "Too many move arguments." << endl;
+                        continue;
                     }
                 }
-                else 
-                {
-                    gm->nextMove();
-                    if (gm->getIsPlaying() && ((p1 == "human" && p2 != "human") || (p1 != "human" && p2 == "human"))) 
-                    {
-                        gm->nextMove();
+                // Feed parsed coordinates through a temporary stream is avoided by
+                // using the public move parser below.
+                string commandLine = from + " " + to + " " + promotion;
+                // nextMove reads from cin, so process the move using a stream swap.
+                istringstream moveStream(commandLine);
+                streambuf* old = cin.rdbuf(moveStream.rdbuf());
+                gm.nextMove();
+                cin.rdbuf(old);
+            } else {
+                if (gm.isCurrentTurnHuman()) {
+                    cout << "Usage: move e2 e4 [Q|R|B|N]" << endl;
+                    continue;
+                }
+                gm.nextMove();
+            }
+            // Automatically make a computer response, but stop at the next human turn.
+            while (gm.getIsPlaying() && !gm.isCurrentTurnHuman()) gm.nextMove();
+        } else if (command == "resign") {
+            gm.Resign();
+        } else if (command == "setup") {
+            if (gm.getIsPlaying()) {
+                cout << "Setup is only available when no game is running." << endl;
+                continue;
+            }
+            cout << "Entering setup mode." << endl;
+            bool finished = false;
+            while (!finished && getline(cin, line)) {
+                istringstream setupInput(line);
+                string op;
+                setupInput >> op;
+                if (op == "done") {
+                    if (gm.setupValid()) {
+                        gm.finishSetup();
+                        cout << "Leaving setup mode." << endl;
+                        finished = true;
+                    } else {
+                        cout << "Invalid setup: need exactly one king per side, no pawn on first/last rank, and neither king in check." << endl;
                     }
-                 }
-                
-                
-                break;
-        
-            case Commands::Setup:
-                cout << "entering setup" << endl;
-                break;
-            case Commands::Resign:
-                cout << "resigned the game" << endl;
-                gm->Resign();
-                break;
-            case Commands::Unknown:
-                cout << "Wrong command, please enter again" << endl;
+                } else if (op == "+") {
+                    char piece;
+                    string square, extra;
+                    if (!(setupInput >> piece >> square) || (setupInput >> extra) || !gm.setupPlace(piece, square))
+                        cout << "Invalid placement. Example: + K e1" << endl;
+                } else if (op == "-") {
+                    string square, extra;
+                    if (!(setupInput >> square) || (setupInput >> extra) || !gm.setupRemove(square))
+                        cout << "Invalid removal. Example: - e1" << endl;
+                } else if (op == "=") {
+                    string colour, extra;
+                    if (!(setupInput >> colour) || (setupInput >> extra) || !gm.setupSetTurn(colour))
+                        cout << "Use = white or = black." << endl;
+                } else {
+                    cout << "Unknown setup command." << endl;
+                }
+            }
+        } else {
+            cout << "Unknown command. Use game, move, setup, resign, or quit." << endl;
         }
     }
-    cout << "Final Score:" << endl;
-    cout << "White: "<< gm->whitePoints << endl;
-    cout << "Black: "<< gm->blackPoints << endl;
-    delete gm;
+
+    gm.printScore();
+    return 0;
 }
