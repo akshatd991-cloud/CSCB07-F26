@@ -16,7 +16,7 @@ GameMaster::~GameMaster(){
     delete gameBoard;   
 }
 
-GameMaster::Piece *findKing(Board *board, int side)
+Piece *GameMaster::findKing(Board *board, int side)
 {
     for (int i = 0; i < 64; i++)
     {
