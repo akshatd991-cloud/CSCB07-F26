@@ -73,6 +73,7 @@ int main(){
                 break;
             case Commands::Resign:
                 cout << "resigned the game" << endl;
+                gm->Resign();
                 break;
             case Commands::Unknown:
                 cout << "Wrong command, please enter again" << endl;
