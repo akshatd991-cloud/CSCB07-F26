@@ -139,10 +139,13 @@ void GameMaster::nextMove(){
         
 
         Piece *remaining = gameBoard->getBoard()[k]->getOccupant();
-        if(remaining->getName() != 'k' && remaining->getName() != 'K')
+        if(remaining != nullptr)
         {
-                isOnlyKing = false;
-                break;
+            if(remaining->getName() != 'k' && remaining->getName() != 'K')
+            {
+                    isOnlyKing = false;
+                    break;
+            }
         }
         
     }
