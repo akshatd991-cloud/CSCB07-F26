@@ -27,6 +27,8 @@ class GameMaster{
         void nextMove();
         bool getIsPlaying();
         void Resign();
+        int whitePoints;
+        int blackPoints;
 };
 
 #endif
