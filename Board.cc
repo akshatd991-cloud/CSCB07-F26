@@ -1,4 +1,4 @@
-#include "Board.h"
+g#include "Board.h"
 #include "Piece.h"
 #include <utility>
 #include <string>
@@ -94,8 +94,12 @@ void Board::clearBoard(){
     }
 
     for (int i = 0; i < 64; ++i){
-        delete boardArr[i]->getOccupant();
-        boardArr[i]->setOccupant(nullptr);
+        if (boardArr[i]->getOccupant() != nullptr)
+        {
+            delete boardArr[i]->getOccupant();
+            boardArr[i]->setOccupant(nullptr);
+        }
+        
     }
 }
 
