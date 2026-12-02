@@ -12,6 +12,10 @@ class GameMaster{
 
     public:
         GameMaster();
+        ~GameMaster();
+        Piece *findKing(Board *board, int side);
+        bool hasLegal(Board *board, Player *player, int side);
+        bool checkMate(Board *board, Player *next, int nextSide)
         void drawBoard();
         bool checkMate();
         void startGame(std::string p1, std::string p2);
