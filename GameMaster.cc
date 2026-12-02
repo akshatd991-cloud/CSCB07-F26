@@ -384,11 +384,11 @@ void GameMaster::Resign()
     if ((turn%2) == 0)
     {
          cout << "Black wins!" << endl;
-         endgame();
+         endGame();
     }
     else
     {
         cout << "White wins!" <<endl;
-        endgame();
+        endGame();
     }
 }
