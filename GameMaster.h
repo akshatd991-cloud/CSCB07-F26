@@ -9,6 +9,7 @@ class GameMaster{
     bool isPlaying;
     int turn;
     Player *player1, *player2;
+    ComputerPlayer *bot1, *bot2;
 
     public:
         GameMaster();
