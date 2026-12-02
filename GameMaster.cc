@@ -11,6 +11,14 @@ GameMaster::GameMaster():
     gameBoard{new Board}, isPlaying{false}, turn{0}, player1{nullptr}, player2{nullptr}
 {}
 
+
+struct Move
+{
+    Square* start;
+    Square* end;
+};
+
+
 void GameMaster::drawBoard(){
     cout << gameBoard << endl;
 }
@@ -128,8 +136,10 @@ void GameMaster::nextMove(){
 
                         if (movable=true)
                         {
-                            *gameBoard = std::move(*temp);
                             delete temp;
+                            Piece *displaced = DoMove(startIndex, endIndex, board)
+                            player2.getRidOfPiece(displaced);
+                            delete displaced;
                         }
                     }
                     
@@ -145,7 +155,13 @@ void GameMaster::nextMove(){
             }
         } else {
             //Player 1 is computer
-
+            Move botMove = player1.BotMove(board);
+            startIndex = botMove.start->getCoordinates();
+            endIndex = botMove.end->getCoordinates();
+            Piece *displaced = DoMove(startIndex, endIndex, board);
+            player2.getRidOfPiece(displaced);
+            delete displaced;
+            
             //TODO, call the computer scan, then execute the move (the move should always be valid due to the scan)
         }
     }
@@ -218,8 +234,10 @@ void GameMaster::nextMove(){
 
                         if (movable=true)
                         {
-                            *gameBoard = std::move(*temp);
                             delete temp;
+                            Piece *displaced = DoMove(startIndex, endIndex, board)
+                            player1.getRidOfPiece(displaced);
+                            delete displaced;
                         }
                     }
                     
@@ -230,7 +248,12 @@ void GameMaster::nextMove(){
             //TODO, just copy from player 1, adjust for sides
         } else {
             //Player 2 is computer
-
+            Move botMove = player1.BotMove(board);
+            startIndex = botMove.start->getCoordinates();
+            endIndex = botMove.end->getCoordinates();
+            Piece *displaced = DoMove(startIndex, endIndex, board);
+            player2.getRidOfPiece(displaced);
+            delete displaced;
             //TODO, same as player 1 computer
         }
     }
