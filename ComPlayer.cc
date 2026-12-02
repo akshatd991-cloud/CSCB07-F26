@@ -6,9 +6,13 @@
 #include "ComPlayer.h"
 #include <vector>
 #include <iterator>
-#include <random>
+#include <cstdlib>
+#include <ctime>
 
+
+//Add constructor
 ComputerPlayer::ComputerPlayer(int difficulty, int side, Board *board): Player(side, board), difficulty{difficulty} {}
+//Minmax algorithm
 
 
 int ComputerPlayer::indexSq(Board *board, Square *sq)
@@ -65,29 +69,34 @@ Piece **ComputerPlayer::getPieces(Board *board, int side, Piece **pieces)
 
 int ComputerPlayer::makeMove(int startIdx, int endIdx, Board *boardM)
 {
-        int points = 0;
         Square *start = boardM->getBoard()[startIdx];
         Square *end = boardM->getBoard()[endIdx];
-        Piece *curr = start->getOccupant();
-        if (end->getOccupant() == nullptr)
-        {
-              end->setOccupant(curr);
-             
+        Piece *moving = start->getOccupant();
+        if (moving == nullptr) return 0;
+        const int movingSide = moving->getSide();
+
+        // Use the same move executor as human moves so castling, en passant,
+        // moved-state tracking, and last-move history work in search copies.
+        Piece *captured = DoMove(startIdx, endIdx, boardM);
+        int points = (captured == nullptr) ? 0 : captured->getValue();
+        delete captured;
+
+        // The computer promotes to a queen by default.
+        Piece *pieceAtEnd = end->getOccupant();
+        if (pieceAtEnd != nullptr &&
+            (pieceAtEnd->getName() == 'P' || pieceAtEnd->getName() == 'p') &&
+            ((pieceAtEnd->getSide() == 0 && end->getPosY() == 7) ||
+             (pieceAtEnd->getSide() == 1 && end->getPosY() == 0))) {
+                int side = pieceAtEnd->getSide();
+                delete pieceAtEnd;
+                end->setOccupant(new Queen(side, end));
+                end->getOccupant()->setHasMoved(true);
         }
-        else
-        {
-                points += end->getOccupant()->getValue();
-                delete end->getOccupant();
-                end ->setOccupant(curr);
-                
-        }
-        start->setOccupant(nullptr);
-      
+        // Give a small preference to moves that put the opposing king in check.
+        if (boardM->isInCheck(1 - movingSide)) points += 2;
         return points;
-     
-
-
 }
+
 //King piece will be initialized as the first piece always as it will never be nullptr
 
 int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe)
@@ -185,9 +194,7 @@ int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece
 Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces)
 {        
        
-        std::random_device rd;                              
-        std::mt19937 generator(rd());                             
-        std::uniform_int_distribution<int> distro(0, 1);  //Gets a random number between 0, 1 needed when a lot of moves have equal weight
+        
         int bestScore = -10000000;
        
         Square *startSq = nullptr;
@@ -233,24 +240,12 @@ Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, 
                         {       
                                 
                                 int score = miniMax(temp2, depth-1, newEnemy, newMine, botVal, 0, false);
-                                if (scanForCheck(newEnemy[0], temp2)) 
-                                {
-                                            score += 10;                         
-                                }    
-                                if (score > bestScore)
+                                if (score >= bestScore)
                                 {
                                         bestScore =score;
                                         startSq = tempBoard->getBoard()[startIdx];
                                         endSq = legalMoves[j];
                                        
-                                }
-                                else if(score == bestScore)
-                                {
-                                        if (distro(generator) == 0)
-                                        {
-                                                startSq = tempBoard->getBoard()[startIdx];
-                                                endSq = legalMoves[j];
-                                        }       
                                 }
                         }
                         j++;
@@ -273,6 +268,30 @@ Move ComputerPlayer::getMove(Board *gameBoard, int side)
         Piece *newEnemy[17];
         getPieces(gameBoard, side, newMine);
         getPieces(gameBoard, 1 - side, newEnemy);
+
+        // Level 1: choose uniformly from the legal moves that do not leave
+        // this player's king in check.
+        if (difficulty <= 1) {
+                static bool seeded = false;
+                if (!seeded) { std::srand(static_cast<unsigned int>(std::time(nullptr))); seeded = true; }
+                std::vector<Move> choices;
+                for (int i = 0; newMine[i] != nullptr; ++i) {
+                        Piece* piece = newMine[i];
+                        piece->Scan(gameBoard);
+                        Square** legal = piece->getLegalMoves();
+                        if (legal == nullptr) continue;
+                        int from = indexP(gameBoard, piece);
+                        for (int j = 0; legal[j] != nullptr; ++j) {
+                                int to = indexSq(gameBoard, legal[j]);
+                                Board test(*gameBoard);
+                                Piece* captured = DoMove(from, to, &test);
+                                delete captured;
+                                if (!test.isInCheck(side)) choices.push_back({gameBoard->getBoard()[from], gameBoard->getBoard()[to]});
+                        }
+                }
+                if (choices.empty()) return {nullptr, nullptr};
+                return choices[static_cast<std::size_t>(std::rand()) % choices.size()];
+        }
         return getNextMove(gameBoard, difficulty, newMine, newEnemy);
 }
 
