@@ -11,7 +11,7 @@ class Player{
         Player(int side, Board *board);
         ~Player();
         
-        bool scanForCheck(Board *board); 
+        bool scanForCheck(Piece *king, Board *board); 
         void getRidOfPiece(Piece& piece);
         bool getIsChecked() const;
         Piece *DoMove(int startIdx, int endIdx, Board *boardM);
