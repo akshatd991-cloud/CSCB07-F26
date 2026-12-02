@@ -11,13 +11,13 @@
 //Add constructor
 ComputerPlayer::ComputerPlayer(int difficulty): difficulty{difficulty} {}
 //Minmax algorithm
- struct Move
+struct Move
         {
             Square* start;
             Square* end;
         };
 
-static int indexSq(Board *board, Square *sq)
+int ComputerPlayer::indexSq(Board *board, Square *sq)
 {
     Square **arr = board->getBoard();
     for (int i = 0; i < 64; i++)
@@ -30,7 +30,7 @@ static int indexSq(Board *board, Square *sq)
     return -1;
 }
 
-static int indexP(Board *board, Piece *piece)
+int ComputerPlayer::indexP(Board *board, Piece *piece)
 {
     Square **arr = board->getBoard();
     for (int i = 0; i < 64; i++)
@@ -43,7 +43,7 @@ static int indexP(Board *board, Piece *piece)
     return -1;
 }
 
-Piece **getPieces(Board *board, int side, Piece **pieces)
+Piece **ComputerPlayer::getPieces(Board *board, int side, Piece **pieces)
 {
         pieces[0] = nullptr;
         int n = 1;
@@ -69,7 +69,7 @@ Piece **getPieces(Board *board, int side, Piece **pieces)
         return pieces;
 }
 
-int makeMove(int startIdx, int endIdx, Board *boardM)
+int ComputerPlayer::makeMove(int startIdx, int endIdx, Board *boardM)
 {
         int points = 0;
         Square *start = boardM->getBoard()[startIdx];
@@ -96,7 +96,7 @@ int makeMove(int startIdx, int endIdx, Board *boardM)
 }
 //King piece will be initialized as the first piece always as it will never be nullptr
 
-int miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe)
+int ComputerPlayer::miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, int botVal, int enemyVal, bool isMe)
 {        
                 if(depth == 0)
                 {
@@ -188,7 +188,7 @@ int miniMax(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces, 
 
 
 
-Move getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces)
+Move ComputerPlayer::getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPieces)
 {        
        
         
@@ -259,7 +259,7 @@ Move getNextMove(Board *tempBoard, int depth, Piece **mypieces, Piece **enemyPie
 }
 
 
-Move BotMove(Board *gameBoard, int side, int difficulty)
+Move ComputerPlayer::BotMove(Board *gameBoard, int side, int difficulty)
 {
         Piece *newMine[17];
         Piece *newEnemy[17];
