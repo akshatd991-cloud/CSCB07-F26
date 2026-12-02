@@ -9,7 +9,7 @@
 
 
 //Add constructor
-ComputerPlayer::ComputerPlayer(int difficulty, int side): Player(side), difficulty{difficulty} {}
+ComputerPlayer::ComputerPlayer(int difficulty, int side, Board *board): Player(side, board), difficulty{difficulty} {}
 //Minmax algorithm
 
 
